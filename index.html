@@ -1,0 +1,2613 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Наш Вішліст · Антон та Ірина</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    /* =====================================================================
+       ДИЗАЙН-ТОКЕНИ (Apple / Linear minimalism + Glassmorphism)
+       ===================================================================== */
+    :root {
+      --accent: #f5f5f7;
+      --accent-text: #09090b;
+      --accent-soft: rgba(245, 245, 247, 0.14);
+      --wp-blur: 0px;
+      --wp-dim: 0.25;
+      --card-blur: 18px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    :root[data-theme="dark"] {
+      --bg-outer: #08080a;
+      --bg: #000000;
+      --card: rgba(20, 20, 23, 0.72);
+      --card-solid: #141417;
+      --card-elevated: rgba(34, 34, 38, 0.78);
+      --card-hover: rgba(42, 42, 46, 0.85);
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f5f5f7;
+      --text-secondary: #a1a1aa;
+      --text-tertiary: #71717a;
+      --green: #30d158;
+      --green-bg: rgba(48, 209, 88, 0.16);
+      --amber: #ff9f0a;
+      --amber-bg: rgba(255, 159, 10, 0.16);
+      --red: #ff453a;
+      --red-bg: rgba(255, 69, 58, 0.16);
+      --blur-bg: rgba(14, 14, 17, 0.72);
+      --sheet-bg: rgba(18, 18, 22, 0.94);
+      --sheet-backdrop: rgba(0, 0, 0, 0.62);
+      --input-bg: rgba(255, 255, 255, 0.08);
+      --segmented-bg: rgba(255, 255, 255, 0.08);
+      --segmented-active: rgba(255, 255, 255, 0.16);
+      --veil-color: 0, 0, 0;
+      --frame-border: rgba(255, 255, 255, 0.12);
+      --frame-shadow: 0 32px 80px rgba(0, 0, 0, 0.78);
+    }
+
+    :root[data-theme="light"] {
+      --bg-outer: #e4e4e9;
+      --bg: #ffffff;
+      --card: rgba(255, 255, 255, 0.78);
+      --card-solid: #ffffff;
+      --card-elevated: rgba(242, 242, 247, 0.86);
+      --card-hover: rgba(255, 255, 255, 0.92);
+      --border: rgba(0, 0, 0, 0.07);
+      --border-strong: rgba(0, 0, 0, 0.14);
+      --text: #1d1d1f;
+      --text-secondary: #5e5e63;
+      --text-tertiary: #8e8e93;
+      --green: #248a3d;
+      --green-bg: rgba(48, 209, 88, 0.16);
+      --amber: #c97700;
+      --amber-bg: rgba(255, 159, 10, 0.16);
+      --red: #d70015;
+      --red-bg: rgba(255, 69, 58, 0.12);
+      --blur-bg: rgba(245, 245, 247, 0.74);
+      --sheet-bg: rgba(250, 250, 252, 0.96);
+      --sheet-backdrop: rgba(0, 0, 0, 0.32);
+      --input-bg: rgba(0, 0, 0, 0.055);
+      --segmented-bg: rgba(0, 0, 0, 0.06);
+      --segmented-active: #ffffff;
+      --veil-color: 255, 255, 255;
+      --frame-border: rgba(0, 0, 0, 0.08);
+      --frame-shadow: 0 28px 64px rgba(0, 0, 0, 0.14);
+    }
+
+    /* Режим «Щільні картки» */
+    .app-shell.solid-cards {
+      --card: var(--card-solid);
+      --card-blur: 0px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .viewport {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0;
+      transition: padding 0.25s ease;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: max-width 0.3s ease, border-radius 0.3s ease, height 0.3s ease;
+    }
+
+    @media (min-width: 520px) {
+      .viewport { padding: 20px; }
+      .app-shell {
+        height: min(880px, calc(100vh - 40px));
+        border-radius: 44px;
+        border: 1px solid var(--frame-border);
+        box-shadow: var(--frame-shadow);
+      }
+      .viewport.fullscreen { padding: 0; }
+      .viewport.fullscreen .app-shell {
+        max-width: 100%;
+        height: 100vh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+    }
+
+    /* ==================== ШАРИ ШПАЛЕР ==================== */
+    .wp-layer, .wp-veil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wp-layer {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: blur(var(--wp-blur));
+      transform: scale(calc(1 + var(--wp-blur-scale, 0)));
+      transition: filter 0.15s ease, background 0.35s ease;
+    }
+
+    .wp-veil {
+      background: rgba(var(--veil-color), var(--wp-dim));
+      transition: background 0.15s ease;
+    }
+
+    .app-header, .app-content, .tab-bar {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ==================== ВЕРХНЯ ШАПКА ==================== */
+    .app-header {
+      padding: calc(env(safe-area-inset-top, 10px) + 8px) 16px 10px;
+      background: var(--blur-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active { transform: scale(0.92); }
+
+    .btn-fullscreen-desktop { display: none; }
+    @media (min-width: 520px) {
+      .btn-fullscreen-desktop { display: inline-flex; }
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 99px;
+      background: var(--red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--bg);
+    }
+
+    .profile-switcher-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .profile-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .profile-pill:active { transform: scale(0.97); }
+
+    .profile-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .profile-hint-mini {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ==================== ОСНОВНИЙ КОНТЕНТ ==================== */
+    .app-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px calc(env(safe-area-inset-bottom, 12px) + 86px);
+      scroll-behavior: smooth;
+    }
+
+    .app-content::-webkit-scrollbar { width: 0; height: 0; }
+
+    .tab-panel { display: none; animation: fadeIn 0.22s ease; }
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: var(--segmented-bg);
+      padding: 3px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .segmented.three { grid-template-columns: repeat(3, 1fr); }
+
+    .segmented-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .segmented-btn.active {
+      background: var(--segmented-active);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+    }
+
+    /* Пошук і фільтри */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .search-box { position: relative; flex: 1; }
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .search-input, .filter-select {
+      height: 36px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0 10px 0 34px;
+      font-size: 13.5px;
+    }
+
+    .filter-select {
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .chips-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .chips-scroll::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex-shrink: 0;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    /* Панель вигляду: Сітка / Картки / Список */
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 4px 0 12px;
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      background: var(--segmented-bg);
+      padding: 2px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .view-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .view-btn.active {
+      background: var(--segmented-active);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    .filters-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==================== БАЖАННЯ: СІТКА / КАРТКИ / СПИСОК ==================== */
+    /* 1. Сітка (2 колонки, квадратні фото) */
+    .wish-container.view-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .wish-grid-card {
+      background: var(--card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.14s ease, border-color 0.18s ease;
+    }
+
+    .wish-grid-card:active { transform: scale(0.975); }
+
+    .wish-grid-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--card-elevated);
+      overflow: hidden;
+    }
+
+    .wish-grid-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .lightbox-nav.prev { left: 14px; }
+    .lightbox-nav.next { right: 14px; }
+
+    .access-denied-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 200;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+    }
+
+    .access-denied-screen.show {
+      display: flex;
+    }
+
+    .access-denied-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    .wish-cat {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* 2. Картки (16:10 велике фото) */
+    .wish-container.view-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .wish-wide-card {
+      background: var(--card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .wish-wide-card:active { transform: scale(0.988); }
+
+    .wish-wide-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: var(--card-elevated);
+      overflow: hidden;
+    }
+
+    .wish-wide-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .wish-wide-body {
+      padding: 12px 14px 14px;
+    }
+
+    .wish-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin: 5px 0 10px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .wish-wide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-action-btn {
+      padding: 6px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border-strong);
+      background: var(--card-elevated);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .mini-action-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    /* 3. Список (компактні рядки 56x56) */
+    .wish-container.view-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wish-row-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: var(--card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .wish-row-card:active { transform: scale(0.985); }
+
+    .wish-row-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 11px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .wish-row-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .wish-row-body { flex: 1; min-width: 0; }
+
+    /* Бейджі */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .badge-high {
+      color: #fff;
+      background: rgba(255, 159, 10, 0.88);
+    }
+
+    .badge-later {
+      color: var(--text);
+      background: rgba(128, 128, 128, 0.25);
+    }
+
+    .badge-booked {
+      color: #052e16;
+      background: rgba(48, 209, 88, 0.9);
+    }
+
+    /* Порожній стан */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-secondary);
+      background: var(--card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .empty-state h3 { margin: 8px 0 4px; font-size: 15px; color: var(--text); }
+    .empty-state p { margin: 0; font-size: 13px; }
+
+    /* ==================== КАРУСЕЛЬ ФОТО У ДЕТАЛЯХ ==================== */
+    .carousel {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .carousel img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .carousel-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.45);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    .carousel-nav.prev { left: 8px; }
+    .carousel-nav.next { right: 8px; }
+
+    .carousel-dots {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(6px);
+    }
+
+    .carousel-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .carousel-dot.active {
+      width: 16px;
+      border-radius: 99px;
+      background: #fff;
+    }
+
+    /* Повноекранний Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(0, 0, 0, 0.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 16px) + 12px);
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* ==================== ГАЛЕРЕЯ ПРЕВ'Ю У ФОРМІ ==================== */
+    .form-photos-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .form-photo-slot {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: var(--input-bg);
+    }
+
+    .form-photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .form-photo-del {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .form-photo-cover {
+      position: absolute;
+      left: 3px;
+      bottom: 3px;
+      right: 3px;
+      font-size: 9px;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      padding: 2px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* ==================== ОФОРМЛЕННЯ ТА ШПАЛЕРИ ==================== */
+    .wp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .wp-thumb {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+      transition: transform 0.14s ease, border-color 0.18s ease;
+    }
+
+    .wp-thumb:active { transform: scale(0.95); }
+    .wp-thumb.active { border-color: var(--accent); }
+
+    .wp-thumb span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 4px 2px;
+      font-size: 9.5px;
+      font-weight: 600;
+      text-align: center;
+      color: #fff;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+    }
+
+    .accent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .accent-dot {
+      flex: 1;
+      height: 36px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.18s ease;
+    }
+
+    .accent-dot:active { transform: scale(0.94); }
+    .accent-dot.active {
+      border-color: var(--text);
+      box-shadow: 0 0 0 2px var(--bg) inset;
+    }
+
+    .slider-group { margin: 12px 0; }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+    .slider-head strong { color: var(--text); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    /* ==================== ІДЕЯ (РАНДОМАЙЗЕР) ==================== */
+    .glass-card {
+      background: var(--card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 18px;
+      margin-bottom: 12px;
+    }
+
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .budget-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .budget-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    /* ==================== КНОПКИ ==================== */
+    .btn-primary, .btn-secondary, .btn-danger, .btn-green {
+      width: 100%;
+      height: 44px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      transition: transform 0.12s ease;
+    }
+
+    .btn-primary:active, .btn-secondary:active, .btn-danger:active, .btn-green:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary { background: var(--accent); color: var(--accent-text); }
+    .btn-secondary { background: var(--card-elevated); color: var(--text); border: 1px solid var(--border-strong); }
+    .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255, 69, 58, 0.25); }
+    .btn-green { background: var(--green); color: #052e16; }
+
+    /* ==================== ПРОФІЛЬ / ДАТИ / РОЗМІРИ ==================== */
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .size-row, .date-item, .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .size-row:last-child, .date-item:last-child, .setting-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .size-label { font-size: 13px; color: var(--text-secondary); flex-shrink: 0; }
+    .size-input {
+      flex: 1;
+      text-align: right;
+      background: transparent;
+      border: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      outline: none;
+      padding: 3px 6px;
+      border-radius: 6px;
+    }
+    .size-input:focus { background: var(--input-bg); }
+
+    .date-countdown {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* ==================== НИЖНЯ 5-КНОПКОВА НАВІГАЦІЯ ==================== */
+    .tab-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(env(safe-area-inset-bottom, 10px) + 64px);
+      padding: 0 8px env(safe-area-inset-bottom, 8px);
+      background: var(--blur-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      z-index: 30;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      height: 100%;
+    }
+
+    .tab-btn.active { color: var(--text); font-weight: 600; }
+
+    .tab-add-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-add-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      transition: transform 0.14s ease;
+    }
+
+    .tab-add-btn:active { transform: scale(0.92); }
+
+    /* ==================== BOTTOM SHEET ==================== */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--sheet-backdrop);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .sheet-backdrop.open { display: flex; opacity: 1; }
+
+    .sheet {
+      width: 100%;
+      max-height: 89%;
+      background: var(--sheet-bg);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      border-top: 1px solid var(--border-strong);
+      padding: 8px 18px calc(env(safe-area-inset-bottom, 14px) + 18px);
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sheet-backdrop.open .sheet { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--border-strong);
+      margin: 4px auto 14px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title { font-size: 17px; font-weight: 700; margin: 0; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+    .form-input, .form-textarea, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .form-textarea { min-height: 70px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+    .notif-item {
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .notif-item.warn { border-color: rgba(255, 69, 58, 0.4); background: var(--red-bg); }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 12px) + 78px);
+      transform: translateX(-50%) translateY(14px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      max-width: 90%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 90;
+      transition: opacity 0.2s ease, transform 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      border-radius: 99px;
+      background: var(--segmented-bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+    }
+    .switch.on { background: var(--green); border-color: var(--green); }
+    .switch.on::after { transform: translateX(18px); }
+
+    .info-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport" id="viewport">
+    <div class="app-shell" id="appShell">
+      <!-- ШАРИ ШПАЛЕР -->
+      <div class="wp-layer" id="wpLayer"></div>
+      <div class="wp-veil" id="wpVeil"></div>
+
+      <!-- ЕКРАН ЗАКРИТОГО ДОСТУПУ (коли demoMode: false і сторонній Telegram ID) -->
+      <div class="access-denied-screen" id="accessDeniedScreen">
+        <div class="access-denied-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h2 style="margin:0 0 8px; font-size:20px; letter-spacing:-0.02em;">Доступ закрито</h2>
+        <p style="margin:0; font-size:14px; color:var(--text-secondary); line-height:1.5; max-width:290px;">
+          Цей вішліст приватний і доступний лише для Антона та Ірини.
+        </p>
+      </div>
+
+      <!-- ==================== ШАПКА ==================== -->
+      <header class="app-header">
+        <div class="header-top">
+          <h1 class="brand-title">Наш Вішліст</h1>
+          <div class="header-actions">
+            <button class="icon-btn" id="btnQuickTheme" title="Перемкнути тему" aria-label="Перемкнути тему">
+              <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              </svg>
+              <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btnAppearance" title="Фон та шпалери" aria-label="Фон та шпалери">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="btnNotifs" title="Сповіщення" aria-label="Сповіщення">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span class="badge-dot" id="notifBadge" style="display:none;">0</span>
+            </button>
+            <button class="icon-btn btn-fullscreen-desktop" id="btnFullscreen" title="На весь екран" aria-label="На весь екран">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="profile-switcher-row">
+          <button class="profile-pill" id="btnSwitchUser">
+            <span class="profile-avatar" id="currentUserAvatar">А</span>
+            <span>Перегляд: <strong id="currentUserLabel">Антон</strong></span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 10 12 15 17 10"/></svg>
+          </button>
+          <span class="profile-hint-mini">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Антиспойлер
+          </span>
+        </div>
+      </header>
+
+      <!-- ==================== ОСНОВНИЙ КОНТЕНТ ==================== -->
+      <main class="app-content">
+        <!-- ВКЛАДКА 1: СПИСОК -->
+        <section class="tab-panel active" id="tab-wishes">
+          <div class="segmented" id="listOwnerSeg">
+            <button class="segmented-btn active" data-mode="partner" id="segPartnerBtn">Список Ірини</button>
+            <button class="segmented-btn" data-mode="mine" id="segMineBtn">Список Антона</button>
+          </div>
+
+          <div class="search-row">
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" class="search-input" id="searchInput" placeholder="Пошук бажань..." />
+            </div>
+            <select class="filter-select" id="budgetFilter" aria-label="Бюджет">
+              <option value="all">Усі ціни</option>
+              <option value="0-1000">До 1 000 ₴</option>
+              <option value="1000-3000">1 000–3 000 ₴</option>
+              <option value="3000+">3 000+ ₴</option>
+            </select>
+          </div>
+
+          <div class="chips-scroll" id="categoryChips"></div>
+
+          <div class="toolbar-row">
+            <div class="view-switcher" id="viewSwitcher">
+              <button class="view-btn active" data-view="grid" title="Сітка">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Сітка
+              </button>
+              <button class="view-btn" data-view="cards" title="Картки">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="13" x2="21" y2="13"/></svg>
+                Картки
+              </button>
+              <button class="view-btn" data-view="list" title="Список">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                Список
+              </button>
+            </div>
+            <div class="filters-mini">
+              <select class="filter-select" id="sortSelect" style="height:30px;">
+                <option value="newest">Нові</option>
+                <option value="priority">Пріоритет</option>
+                <option value="priceAsc">Дешевші</option>
+                <option value="priceDesc">Дорожчі</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="wish-container view-grid" id="wishList"></div>
+        </section>
+
+        <!-- ВКЛАДКА 2: ІДЕЯ (РАНДОМАЙЗЕР З ФОТО) -->
+        <section class="tab-panel" id="tab-idea">
+          <div class="glass-card" style="text-align:center;">
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-secondary);">Рандомайзер</div>
+            <h2 style="margin:6px 0; font-size:20px; letter-spacing:-0.02em;" id="ideaHeading">Чим потішити Ірину?</h2>
+            <p style="margin:0; font-size:13px; color:var(--text-secondary);">Оберіть бюджет — ми анімовано оберемо вільне бажання з фото.</p>
+            <div class="budget-grid" id="ideaBudgetGrid">
+              <button class="budget-btn" data-budget="0-1000">До 1 000 ₴</button>
+              <button class="budget-btn active" data-budget="1000-3000">1 000–3 000 ₴</button>
+              <button class="budget-btn" data-budget="3000+">3 000+ ₴</button>
+              <button class="budget-btn" data-budget="all">Будь-який</button>
+            </div>
+            <button class="btn-primary" id="btnDrawIdea">Підкинути ідею</button>
+          </div>
+          <div id="ideaResultBox"></div>
+        </section>
+
+        <!-- ВКЛАДКА 3: АРХІВ -->
+        <section class="tab-panel" id="tab-archive">
+          <div class="segmented three" id="archiveFilter">
+            <button class="segmented-btn active" data-arch="all">Усі</button>
+            <button class="segmented-btn" data-arch="ira">Для Ірини</button>
+            <button class="segmented-btn" data-arch="anton">Для Антона</button>
+          </div>
+          <div class="wish-container view-list" id="archiveList"></div>
+        </section>
+
+        <!-- ВКЛАДКА 4: ПРОФІЛЬ -->
+        <section class="tab-panel" id="tab-profile">
+          <div class="glass-card" style="padding:14px 16px;">
+            <div class="section-title">Активний профіль</div>
+            <button class="btn-secondary" id="btnSwitchUserProfile">
+              Перегляд: <strong id="profileUserLabel">Антон</strong> (натисніть, щоб змінити)
+            </button>
+          </div>
+
+          <div class="glass-card" style="padding:14px 16px;">
+            <div class="section-title">Оформлення</div>
+            <button class="btn-secondary" id="btnOpenAppearanceFromProfile">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+              Фон, шпалери та тема
+            </button>
+          </div>
+
+          <div class="glass-card" style="padding:14px 16px;">
+            <div class="section-title"><span>Розміри Ірини</span><span style="text-transform:none; font-weight:500;">автозбереження</span></div>
+            <div id="sizesIra"></div>
+          </div>
+
+          <div class="glass-card" style="padding:14px 16px;">
+            <div class="section-title"><span>Розміри Антона</span><span style="text-transform:none; font-weight:500;">автозбереження</span></div>
+            <div id="sizesAnton"></div>
+          </div>
+
+          <div class="glass-card" style="padding:14px 16px;">
+            <div class="section-title">Приватність та інтеграція Telegram</div>
+            <div class="info-note" id="tgStatusNote" style="margin-bottom:10px;">
+              Демо-режим активний. У боті доступ мають лише Антон та Ірина за їхніми Telegram ID у <code>APP_CONFIG</code>.
+            </div>
+            <div id="datesList"></div>
+          </div>
+
+          <div class="glass-card" style="padding:14px 16px;">
+            <div class="section-title">Приватність та дані</div>
+            <div class="info-note" style="margin-bottom:10px;">
+              У режимі Telegram-бота доступ мають лише двоє (приклад Telegram ID: <code>123456789</code> — Антон, <code>987654321</code> — Іра).
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+              <button class="btn-secondary" id="btnExport" style="height:38px; font-size:12.5px;">Експорт JSON</button>
+              <label class="btn-secondary" style="height:38px; font-size:12.5px; cursor:pointer;">
+                Імпорт JSON
+                <input type="file" id="importFile" accept="application/json" style="display:none;" />
+              </label>
+            </div>
+            <button class="btn-danger" id="btnReset" style="height:38px; font-size:12.5px;">Скинути демо-дані</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== НИЖНЯ 5-КНОПКОВА НАВІГАЦІЯ ==================== -->
+      <nav class="tab-bar" role="navigation">
+        <button class="tab-btn active" data-tab="wishes">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          Список
+        </button>
+        <button class="tab-btn" data-tab="idea">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Ідея
+        </button>
+        <div class="tab-add-wrap">
+          <button class="tab-add-btn" id="btnCenterAdd" title="Додати бажання" aria-label="Додати бажання">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <button class="tab-btn" data-tab="archive">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+          Архів
+        </button>
+        <button class="tab-btn" data-tab="profile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Профіль
+        </button>
+      </nav>
+
+      <!-- BOTTOM SHEET -->
+      <div class="sheet-backdrop" id="sheetBackdrop">
+        <div class="sheet"><div class="sheet-handle"></div><div id="sheetBody"></div></div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Закрити">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <button class="lightbox-nav prev" id="lightboxPrev" aria-label="Попереднє фото">‹</button>
+    <img id="lightboxImg" src="" alt="Перегляд фото" />
+    <button class="lightbox-nav next" id="lightboxNext" aria-label="Наступне фото">›</button>
+  </div>
+
+  <script>
+    /* =====================================================================
+       КОНФІГУРАЦІЯ ПРИВАТНОГО ДОСТУПУ (відредагуйте перед публікацією)
+       ===================================================================== */
+    const APP_CONFIG = {
+      // Вставте ваші числові Telegram ID (дізнатись можна у @userinfobot)
+      allowedTelegramIds: [123456789, 987654321],
+      // true — прев'ю відкривається без блокування; false — строгий режим лише для 2 ID
+      demoMode: true,
+      // Опціонально: URL вашого бекенду / бота для синхронізації та пуш-сповіщень
+      webhookUrl: '',
+      // Прив'язка Telegram ID до профілю
+      ownerMap: {
+        123456789: 'anton',
+        987654321: 'ira'
+      }
+    };
+
+    /* =====================================================================
+       TELEGRAM WEBAPP API (із безпечним fallback для браузера)
+       ===================================================================== */
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    try {
+      if (tg) {
+        tg.ready();
+        tg.expand();
+      }
+    } catch (e) {}
+
+    function checkTelegramAccess() {
+      const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+      const statusEl = document.getElementById('tgStatusNote');
+      if (tgUser && statusEl) {
+        statusEl.innerHTML = `Telegram підключено: <strong>${esc(tgUser.first_name || 'Користувач')}</strong> (ID: <code>${tgUser.id}</code>).`;
+      }
+      if (!APP_CONFIG.demoMode && tg) {
+        const uid = tgUser ? Number(tgUser.id) : null;
+        if (!uid || !APP_CONFIG.allowedTelegramIds.includes(uid)) {
+          document.getElementById('accessDeniedScreen').classList.add('show');
+          return false;
+        }
+        if (APP_CONFIG.ownerMap[uid]) {
+          state.currentUser = APP_CONFIG.ownerMap[uid];
+        }
+      }
+      return true;
+    }
+
+    function syncTelegramColors(resolvedTheme) {
+      try {
+        if (!tg) return;
+        const bg = resolvedTheme === 'dark' ? '#000000' : '#ffffff';
+        if (tg.setHeaderColor) tg.setHeaderColor(bg);
+        if (tg.setBackgroundColor) tg.setBackgroundColor(bg);
+      } catch (e) {}
+    }
+
+    /* =====================================================================
+       СТУДІЙНІ ВБУДОВАНІ SVG DATA-URI ІЛЮСТРАЦІЇ
+       ===================================================================== */
+    function makeStudioSvg(bg1, bg2, innerSvg) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${bg1}"/>
+            <stop offset="100%" stop-color="${bg2}"/>
+          </linearGradient>
+          <radialGradient id="glow" cx="50%" cy="42%" r="48%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="600" height="480" fill="url(#g)"/>
+        <rect width="600" height="480" fill="url(#glow)"/>
+        <ellipse cx="300" cy="378" rx="135" ry="20" fill="#000" opacity="0.16"/>
+        ${innerSvg}
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    const DEMO_PHOTOS = {
+      garden: makeStudioSvg('#e7efe8', '#b8cbb9', `
+        <rect x="200" y="290" width="200" height="72" rx="18" fill="#ffffff"/>
+        <rect x="200" y="290" width="200" height="16" rx="8" fill="#d9e2da"/>
+        <path d="M240 290 C240 230 215 215 215 190 C245 195 255 225 255 290 Z" fill="#4f7d58"/>
+        <path d="M300 290 C300 215 275 185 280 155 C315 170 322 220 315 290 Z" fill="#3b6b45"/>
+        <path d="M350 290 C350 225 385 205 385 178 C360 185 340 220 338 290 Z" fill="#63916b"/>
+        <rect x="196" y="102" width="208" height="14" rx="7" fill="#f7f9f7"/>
+        <rect x="206" y="116" width="10" height="174" fill="#d6dcd7"/>
+        <rect x="384" y="116" width="10" height="174" fill="#d6dcd7"/>
+      `),
+      vase: makeStudioSvg('#f3ece3', '#d5c4b0', `
+        <path d="M268 130 L332 130 L325 182 C368 212 378 295 342 362 L258 362 C222 295 232 212 275 182 Z" fill="#faf6f0"/>
+        <ellipse cx="300" cy="130" rx="32" ry="7" fill="#dfd5c8"/>
+        <path d="M285 130 C278 90 250 75 238 62" stroke="#8a7459" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M312 130 C320 92 348 72 362 58" stroke="#8a7459" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="238" cy="60" rx="18" ry="8" transform="rotate(-30 238 60)" fill="#c9b496"/>
+        <ellipse cx="362" cy="56" rx="18" ry="8" transform="rotate(28 362 56)" fill="#c9b496"/>
+      `),
+      blanket: makeStudioSvg('#f2efe9', '#d6cfc4', `
+        <rect x="165" y="195" width="270" height="72" rx="26" fill="#fffaf2"/>
+        <rect x="155" y="252" width="290" height="62" rx="24" fill="#f3ece0"/>
+        <rect x="170" y="302" width="260" height="60" rx="22" fill="#e8dfd1"/>
+        <path d="M200 195 L200 362 M260 195 L260 362 M320 195 L320 362 M380 195 L380 362" stroke="#d5cab9" stroke-width="2" opacity="0.5"/>
+      `),
+      lamp: makeStudioSvg('#2c241d', '#14110f', `
+        <ellipse cx="300" cy="240" rx="150" ry="120" fill="#ffbe6b" opacity="0.18"/>
+        <path d="M200 220 C200 140 400 140 400 220 Z" fill="#ffe4b5"/>
+        <rect x="292" y="220" width="16" height="125" rx="6" fill="#4f4338"/>
+        <ellipse cx="300" cy="350" rx="68" ry="14" fill="#3b322a"/>
+      `),
+      book: makeStudioSvg('#ece5dc', '#c6b6a5', `
+        <rect x="195" y="115" width="210" height="255" rx="14" fill="#3a2f2a"/>
+        <rect x="210" y="115" width="188" height="255" rx="10" fill="#524139"/>
+        <rect x="236" y="160" width="136" height="16" rx="4" fill="#e6d7c3" opacity="0.9"/>
+        <rect x="256" y="190" width="96" height="9" rx="4" fill="#e6d7c3" opacity="0.6"/>
+        <line x1="210" y1="340" x2="398" y2="340" stroke="#e6d7c3" stroke-width="2" opacity="0.4"/>
+      `),
+      diffuser: makeStudioSvg('#f5eef0', '#d8c5cc', `
+        <rect x="200" y="215" width="84" height="145" rx="20" fill="#fff"/>
+        <rect x="224" y="192" width="36" height="26" rx="6" fill="#b79c84"/>
+        <line x1="234" y1="192" x2="210" y2="108" stroke="#6f5846" stroke-width="4" stroke-linecap="round"/>
+        <line x1="242" y1="192" x2="246" y2="96" stroke="#6f5846" stroke-width="4" stroke-linecap="round"/>
+        <line x1="250" y1="192" x2="278" y2="112" stroke="#6f5846" stroke-width="4" stroke-linecap="round"/>
+        <rect x="318" y="268" width="90" height="92" rx="16" fill="#faf4ef"/>
+        <path d="M363 230 C376 248 372 264 363 266 C354 264 350 248 363 230 Z" fill="#ffb347"/>
+      `),
+      keyboard: makeStudioSvg('#23272f', '#111318', `
+        <rect x="115" y="175" width="370" height="150" rx="20" fill="#323845"/>
+        <rect x="132" y="192" width="336" height="116" rx="12" fill="#181b22"/>
+        ${[0,1,2,3].map(r => [0,1,2,3,4,5,6,7,8,9].map(c =>
+          `<rect x="${144 + c*31}" y="${204 + r*24}" width="26" height="19" rx="4" fill="${(r===3 && c>2 && c<7) ? '#f5f5f7' : (c===9 && r===0 ? '#ff9f0a' : '#4a5263')}"/>`
+        ).join('')).join('')}
+      `),
+      tea: makeStudioSvg('#2f251e', '#17120e', `
+        <rect x="215" y="160" width="170" height="195" rx="22" fill="#4f3728"/>
+        <rect x="215" y="160" width="170" height="34" rx="12" fill="#6b4a35"/>
+        <rect x="255" y="220" width="90" height="92" rx="12" fill="#e6d3b3"/>
+        <rect x="275" y="248" width="50" height="10" rx="4" fill="#4f3728"/>
+        <rect x="282" y="268" width="36" height="8" rx="4" fill="#8b6647"/>
+      `),
+      chess: makeStudioSvg('#d8cbb9', '#b59f84', `
+        <rect x="160" y="150" width="280" height="200" rx="14" fill="#4a3728"/>
+        ${[0,1,2,3].map(r => [0,1,2,3,4,5].map(c =>
+          `<rect x="${174 + c*42}" y="${164 + r*42}" width="42" height="42" fill="${(r+c)%2===0 ? '#e6d5be' : '#6b4c35'}"/>`
+        ).join('')).join('')}
+      `),
+      tumbler: makeStudioSvg('#27272a', '#09090b', `
+        <path d="M235 128 L365 128 L348 358 L252 358 Z" fill="#18181b" stroke="#3f3f46" stroke-width="3"/>
+        <rect x="228" y="110" width="144" height="24" rx="10" fill="#27272a"/>
+        <rect x="282" y="94" width="36" height="18" rx="6" fill="#52525b"/>
+      `),
+      ipadStand: makeStudioSvg('#e5e7eb', '#cbd5e1', `
+        <rect x="200" y="112" width="200" height="148" rx="16" fill="#1f2937"/>
+        <rect x="210" y="122" width="180" height="128" rx="10" fill="#334155"/>
+        <path d="M265 260 L335 260 L355 340 L245 340 Z" fill="#94a3b8"/>
+        <rect x="220" y="340" width="160" height="16" rx="8" fill="#64748b"/>
+      `)
+    };
+
+    /* =====================================================================
+       ШПАЛЕРИ ТА АКЦЕНТИ
+       ===================================================================== */
+    const ACCENTS = [
+      { id: 'mono', name: 'Графітовий монохром', dark: '#f5f5f7', darkText: '#09090b', light: '#1d1d1f', lightText: '#ffffff' },
+      { id: 'sakura', name: 'Рожевий', dark: '#ff7eb6', darkText: '#1a0b12', light: '#e14b8a', lightText: '#ffffff' },
+      { id: 'blue', name: 'Синій', dark: '#0a84ff', darkText: '#ffffff', light: '#007aff', lightText: '#ffffff' },
+      { id: 'sage', name: 'Шавлієвий', dark: '#7cb58c', darkText: '#0c1a10', light: '#3f7d52', lightText: '#ffffff' },
+      { id: 'amber', name: 'Бурштиновий', dark: '#ffb340', darkText: '#1a1102', light: '#d97706', lightText: '#ffffff' },
+      { id: 'lavender', name: 'Лавандовий', dark: '#b59cff', darkText: '#140f24', light: '#6c4fd6', lightText: '#ffffff' }
+    ];
+
+    const WALLPAPERS = [
+      { id: 'clean', name: 'Чистий фон', css: 'none' },
+      { id: 'velvet', name: 'М\'яка Аврора', css: 'radial-gradient(at 15% 15%, #3b1d7a 0%, transparent 55%), radial-gradient(at 85% 30%, #1d2671 0%, transparent 55%), radial-gradient(at 50% 90%, #0f172a 0%, #090614 100%)' },
+      { id: 'peach', name: 'Теплий пісок', css: 'linear-gradient(155deg, #f3e1c7 0%, #e6c6a0 50%, #d8b28a 100%)' },
+      { id: 'stars', name: 'Нічне небо', css: `url("${STAR_SVG}")` },
+      { id: 'grid', name: 'Міліметрівка', css: `url("${GRID_SVG}")` },
+      { id: 'waves', name: 'Ніжні хвилі', css: `url("${WAVES_SVG}")` },
+      { id: 'rose', name: 'Пастельна димка', css: 'linear-gradient(160deg, #f3e7e9 0%, #e3eeff 55%, #f5d0dc 100%)' },
+      { id: 'paper', name: 'Паперова текстура', css: 'radial-gradient(circle at 25% 25%, rgba(160,150,135,0.16) 0%, transparent 60%), linear-gradient(180deg, #f4f1ea 0%, #e8e2d5 100%)' }
+    ];
+
+    /* =====================================================================
+       СТАН ТА ПРАВИЛЬНІ УКРАЇНСЬКІ ВІДМІНКИ
+       ===================================================================== */
+    const STORAGE_KEY = 'our_wishlist_v3_anton_iryna';
+    const CATEGORIES = ['Усі', 'Дім', 'Одяг', 'Книги/Арт', 'Подорожі', 'Для душі', 'Техніка'];
+    const NAMES = { anton: 'Антон', ira: 'Ірина' };
+    const GENITIVE = { anton: 'Антона', ira: 'Ірини' };     // Список Ірини / бажання Антона / для Ірини
+    const DATIVE = { anton: 'Антону', ira: 'Ірині' };       // видно Антону / подарунок Ірині
+    const ACCUSATIVE = { anton: 'Антона', ira: 'Ірину' };   // попередити Ірину / потішити Антона
+
+      { id: 'blue', name: 'Синій iOS', dark: '#0a84ff', darkText: '#ffffff', light: '#007aff', lightText: '#ffffff' },
+      { id: 'sakura', name: 'Сакура', dark: '#ff7eb6', darkText: '#1a0b12', light: '#e14b8a', lightText: '#ffffff' },
+      { id: 'sage', name: 'Шавлія', dark: '#7cb58c', darkText: '#0c1a10', light: '#3f7d52', lightText: '#ffffff' },
+      { id: 'lavender', name: 'Лаванда', dark: '#b59cff', darkText: '#140f24', light: '#6c4fd6', lightText: '#ffffff' },
+      { id: 'amber', name: 'Бурштин', dark: '#ffb340', darkText: '#1a1102', light: '#d97706', lightText: '#ffffff' }
+    ];
+
+    const STAR_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><rect width="320" height="320" fill="#090c1a"/><g fill="#fff">${Array.from({length:48},(_,i)=>`<circle cx="${(i*73)%310+5}" cy="${(i*137)%310+5}" r="${(i%3===0)?1.6:0.9}" opacity="${0.25+(i%5)*0.15}"/>`).join('')}</g></svg>`);
+    const GRID_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><circle cx="1.5" cy="1.5" r="1" fill="#888" opacity="0.28"/></svg>`);
+    const WAVES_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2c3e50"/><stop offset="100%" stop-color="#111827"/></linearGradient></defs><rect width="400" height="800" fill="url(#wg)"/><path d="M0 240 Q100 180 200 240 T400 240 L400 800 L0 800 Z" fill="#fff" opacity="0.06"/><path d="M0 420 Q120 350 220 420 T400 420 L400 800 L0 800 Z" fill="#fff" opacity="0.06"/><path d="M0 600 Q100 540 210 600 T400 600 L400 800 L0 800 Z" fill="#fff" opacity="0.08"/></svg>`);
+
+    const WALLPAPERS = [
+      { id: 'clean', name: 'Чистий', css: 'none' },
+      { id: 'velvet', name: 'Оксамит', css: 'radial-gradient(at 15% 15%, #3b1d7a 0%, transparent 55%), radial-gradient(at 85% 30%, #1d2671 0%, transparent 55%), radial-gradient(at 50% 90%, #0f172a 0%, #090614 100%)' },
+      { id: 'peach', name: 'Світанок', css: 'linear-gradient(155deg, #ff9a8b 0%, #ff6a88 45%, #ff99ac 100%)' },
+      { id: 'emerald', name: 'Смарагд', css: 'radial-gradient(at 20% 20%, #0f766e 0%, transparent 55%), radial-gradient(at 85% 75%, #065f46 0%, transparent 55%), linear-gradient(180deg, #042f2e 0%, #021414 100%)' },
+      { id: 'rose', name: 'Туман', css: 'linear-gradient(160deg, #f3e7e9 0%, #e3eeff 55%, #f5d0dc 100%)' },
+      { id: 'stars', name: 'Зорі', css: `url("${STAR_SVG}")` },
+      { id: 'grid', name: 'Сітка', css: `url("${GRID_SVG}")` },
+      { id: 'waves', name: 'Хвилі', css: `url("${WAVES_SVG}")` }
+    ];
+
+    /* =====================================================================
+       СТАН ТА СТАРТОВІ ДАНІ
+       ===================================================================== */
+    const STORAGE_KEY = 'our_wishlist_v2_anton_ira';
+    const CATEGORIES = ['Усі', 'Затишок', 'Дім', 'Техніка', 'Книги', 'Аромат', 'Смак', 'Хобі', 'Щоденне'];
+    const NAMES = { anton: 'Антон', ira: 'Іра' };
+    const GENITIVE = { anton: 'Антона', ira: 'Іру' };
+
+    function defaultAppearance() {
+      return {
+        theme: 'dark', // dark | light | system
+        accent: 'mono',
+        wallpaper: 'velvet',
+        customPhoto: '',
+        blur: 0,
+        dim: 25,
+        glass: true
+      };
+    }
+
+    function getDefaultState() {
+      const now = Date.now();
+      return {
+        currentUser: 'anton',
+        viewMode: 'grid',
+        appearanceScope: 'individual',
+        appearance: {
+          shared: defaultAppearance(),
+          anton: { ...defaultAppearance(), wallpaper: 'velvet', accent: 'blue' },
+          ira: { ...defaultAppearance(), theme: 'light', wallpaper: 'rose', accent: 'sakura', dim: 18 }
+        },
+        wishes: [
+          // Список Ірини
+          { id: 'w_i1', owner: 'ira', title: 'Керамічна ваза мінімалістична', price: 1450, category: 'Дім', priority: 'high', url: 'https://example.com', details: 'Матова фактура у молочному відтінку.', photos: [DEMO_PHOTOS.vase], bookedBy: 'anton', boughtBy: null, privateNote: 'Перевірити доставку перед святом.', createdAt: now - 1000 },
+          { id: 'w_i2', owner: 'ira', title: 'Ароматична соєва свічка (дерево і ваніль)', price: 780, category: 'Для душі', priority: 'normal', url: '', details: 'Теплий деревний аромат для затишних вечорів.', photos: [DEMO_PHOTOS.diffuser], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 2000 },
+          { id: 'w_i3', owner: 'ira', title: 'Шовкова наволочка айворі', price: 1650, category: 'Дім', priority: 'high', url: '', details: 'Розмір 50×70 см, натуральний шовк.', photos: [DEMO_PHOTOS.blanket], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 3000 },
+          { id: 'w_i4', owner: 'ira', title: 'Керамічний набір для матча / чаю', price: 1950, category: 'Для душі', priority: 'normal', url: '', details: 'Піала ручної роботи та бамбуковий вінчик.', photos: [DEMO_PHOTOS.tea], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 4000 },
+          { id: 'w_i5', owner: 'ira', title: 'Мінімалістична настільна лампа', price: 2100, category: 'Дім', priority: 'normal', url: '', details: 'Тепле розсіяне світло на тумбочку.', photos: [DEMO_PHOTOS.lamp], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 5000 },
+          { id: 'w_i6', owner: 'ira', title: 'Артбук з ілюстраціями', price: 980, category: 'Книги/Арт', priority: 'later', url: '', details: 'Тверда обкладинка, великий формат.', photos: [DEMO_PHOTOS.book], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 6000 },
+          // Список Антона
+          { id: 'w_a1', owner: 'anton', title: 'Шкіряний чохол-конверт для iPad Air', price: 1850, category: 'Техніка', priority: 'high', url: '', details: 'Матова чорна або темно-графітова шкіра.', photos: [DEMO_PHOTOS.ipadStand], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 7000 },
+          { id: 'w_a2', owner: 'anton', title: 'Чайник-заварник з подвійним склом', price: 1290, category: 'Дім', priority: 'normal', url: '', details: 'Обʼєм 600 мл, зручна ручка.', photos: [DEMO_PHOTOS.tea], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 8000 },
+          { id: 'w_a3', owner: 'anton', title: 'Колекційне видання нот', price: 890, category: 'Книги/Арт', priority: 'normal', url: '', details: 'Гарний палітурний друк для фортепіано.', photos: [DEMO_PHOTOS.book], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 9000 },
+          { id: 'w_a4', owner: 'anton', title: 'Лампа-панель на монітор', price: 2450, category: 'Техніка', priority: 'high', url: '', details: 'Регулювання теплоти та яскравості світла.', photos: [DEMO_PHOTOS.lamp], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 10000 },
+          { id: 'w_a5', owner: 'anton', title: 'Стильний термос 500 мл', price: 950, category: 'Подорожі', priority: 'later', url: '', details: 'Матовий корпус, тримає тепло до 12 годин.', photos: [DEMO_PHOTOS.tumbler], bookedBy: null, boughtBy: null, privateNote: '', createdAt: now - 11000 }
+        ],
+        archive: [],
+        sizes: {
+          ira: { clothes: 'S / M', shoes: '38', ring: '16.5', note: 'Молочні та пастельні відтінки' },
+          anton: { clothes: 'L', shoes: '43', ring: '19', note: 'Чорний, графіт, темно-синій' }
+        },
+        dates: [
+          { id: 'd1', title: 'Новий рік', day: 31, month: 12 },
+          { id: 'd2', title: 'День усіх закоханих', day: 14, month: 2 },
+          { id: 'd3', title: 'День народження Антона', day: 21, month: 3 }
+        ],
+        notifications: [
+          { id: 'n1', recipient: 'anton', text: 'Ви таємно забронювали «Керамічна ваза мінімалістична» для Ірини.', time: 'Сьогодні', warn: false, read: false }
+        ]
+      };
+    }
+
+    let lightboxPhotos = [];
+    let lightboxIdx = 0;
+      activeTab: 'wishes',
+      listMode: 'partner', // partner | mine
+      category: 'Усі',
+      search: '',
+      budget: 'all',
+      sort: 'newest',
+      ideaBudget: '1000-3000',
+      archiveFilter: 'all',
+      lastIdeaId: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        return { ...getDefaultState(), ...JSON.parse(raw) };
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Пам\'ять браузера заповнена — зменште кількість фото');
+      }
+    }
+
+    /* =====================================================================
+       УТИЛІТИ
+       ===================================================================== */
+    const getPartner = () => (state.currentUser === 'anton' ? 'ira' : 'anton');
+    const getActiveOwner = () => (ui.listMode === 'partner' ? getPartner() : state.currentUser);
+    const getActiveAppearance = () => state.appearanceScope === 'shared' ? state.appearance.shared : state.appearance[state.currentUser];
+
+    function esc(s = '') {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function formatPrice(n) {
+      if (!n || Number(n) <= 0) return 'Без ціни';
+      return Number(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₴';
+    }
+
+    function matchBudget(price, range) {
+      const p = Number(price) || 0;
+      if (range === '0-1000') return p <= 1000;
+      if (range === '1000-3000') return p >= 1000 && p <= 3000;
+      if (range === '3000+') return p >= 3000;
+      return true;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function addNotif(recipient, text, warn = false) {
+      const time = new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+      state.notifications.unshift({ id: 'n_' + Date.now(), recipient, text, time: `Сьогодні, ${time}`, warn, read: false });
+      saveState();
+      renderNotifBadge();
+    }
+
+    function compressImage(file, maxDim = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =====================================================================
+       ЗАСТОСУВАННЯ ОФОРМЛЕННЯ ТА ШПАЛЕР
+       ===================================================================== */
+    function applyAppearance() {
+      const ap = getActiveAppearance();
+      let resolvedTheme = ap.theme;
+      if (ap.theme === 'system') {
+        resolvedTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', resolvedTheme);
+      syncTelegramColors(resolvedTheme);
+
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      if (sun && moon) {
+        sun.style.display = resolvedTheme === 'dark' ? 'block' : 'none';
+        moon.style.display = resolvedTheme === 'dark' ? 'none' : 'block';
+      }
+
+      const accent = ACCENTS.find(a => a.id === ap.accent) || ACCENTS[0];
+      document.documentElement.style.setProperty('--accent', resolvedTheme === 'dark' ? accent.dark : accent.light);
+      document.documentElement.style.setProperty('--accent-text', resolvedTheme === 'dark' ? accent.darkText : accent.lightText);
+
+      const wpLayer = document.getElementById('wpLayer');
+      if (ap.customPhoto) {
+        wpLayer.style.backgroundImage = `url("${ap.customPhoto}")`;
+        wpLayer.style.backgroundSize = 'cover';
+      } else {
+        const wp = WALLPAPERS.find(w => w.id === ap.wallpaper) || WALLPAPERS[0];
+        wpLayer.style.backgroundImage = wp.css;
+        wpLayer.style.backgroundSize = wp.id === 'grid' ? '28px 28px' : (wp.id === 'stars' ? '320px 320px' : 'cover');
+      }
+
+      document.documentElement.style.setProperty('--wp-blur', `${ap.blur}px`);
+      document.documentElement.style.setProperty('--wp-blur-scale', ap.blur > 0 ? '0.06' : '0');
+      document.documentElement.style.setProperty('--wp-dim', (ap.dim / 100).toFixed(2));
+      document.getElementById('appShell').classList.toggle('solid-cards', !ap.glass);
+    }
+
+    function renderHeader() {
+      document.getElementById('currentUserLabel').textContent = NAMES[state.currentUser];
+      document.getElementById('currentUserAvatar').textContent = state.currentUser === 'anton' ? 'А' : 'І';
+      document.getElementById('segPartnerBtn').textContent = `Список ${GENITIVE[getPartner()]}`;
+      document.getElementById('segMineBtn').textContent = `Список ${GENITIVE[state.currentUser]}`;
+      document.getElementById('ideaHeading').textContent = `Чим потішити ${ACCUSATIVE[getPartner()]}?`;
+      const pLabel = document.getElementById('profileUserLabel');
+      if (pLabel) pLabel.textContent = NAMES[state.currentUser];
+      renderNotifBadge();
+    }
+
+    function renderNotifBadge() {
+      const count = state.notifications.filter(n => n.recipient === state.currentUser && !n.read).length;
+      const badge = document.getElementById('notifBadge');
+      badge.style.display = count > 0 ? 'flex' : 'none';
+      badge.textContent = count;
+    }
+
+    /* =====================================================================
+       РЕНДЕР СПИСКУ БАЖАНЬ
+       ===================================================================== */
+    function renderCategoryChips() {
+      const el = document.getElementById('categoryChips');
+      el.innerHTML = CATEGORIES.map(c => `<button class="chip ${ui.category === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+      el.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+        ui.category = b.dataset.cat;
+        haptic('light');
+        renderCategoryChips();
+        renderWishes();
+      }));
+    }
+
+    function renderWishes() {
+      const owner = getActiveOwner();
+      const isPartnerView = owner !== state.currentUser;
+
+      let items = state.wishes.filter(w => w.owner === owner);
+      if (ui.category !== 'Усі') items = items.filter(w => w.category === ui.category);
+      if (ui.search.trim()) {
+        const q = ui.search.toLowerCase();
+        items = items.filter(w => w.title.toLowerCase().includes(q) || (w.details || '').toLowerCase().includes(q));
+      }
+      if (ui.budget !== 'all') items = items.filter(w => matchBudget(w.price, ui.budget));
+
+      const pScore = { high: 3, normal: 2, later: 1 };
+      if (ui.sort === 'priority') items.sort((a, b) => (pScore[b.priority] || 2) - (pScore[a.priority] || 2));
+      else if (ui.sort === 'priceAsc') items.sort((a, b) => (a.price || 0) - (b.price || 0));
+      else if (ui.sort === 'priceDesc') items.sort((a, b) => (b.price || 0) - (a.price || 0));
+      else items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      const container = document.getElementById('wishList');
+      container.className = `wish-container view-${state.viewMode}`;
+      document.querySelectorAll('#viewSwitcher .view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === state.viewMode));
+
+      if (!items.length) {
+        container.className = '';
+        container.innerHTML = `<div class="empty-state"><h3>Поки порожньо</h3><p>Змініть фільтри або додайте бажання кнопкою «+»</p></div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(w => {
+        const cover = (w.photos && w.photos[0]) || DEMO_PHOTOS.vase;
+        const pCount = w.photos ? w.photos.length : 1;
+        const badges = [];
+        if (w.priority === 'high') badges.push('<span class="status-badge badge-high">Хочу дуже</span>');
+        if (isPartnerView && w.bookedBy) {
+          badges.push(`<span class="status-badge badge-booked">Заброньовано</span>`);
+        }
+
+        if (state.viewMode === 'grid') {
+          return `
+            <div class="wish-grid-card" data-id="${w.id}">
+              <div class="wish-grid-media">
+                <img src="${esc(cover)}" alt="${esc(w.title)}" />
+                ${badges.length ? `<div class="card-top-badges">${badges.join('')}</div>` : ''}
+                ${pCount > 1 ? `<span class="photo-count-pill">${pCount} фото</span>` : ''}
+              </div>
+              <div class="wish-grid-body">
+                <div class="wish-title">${esc(w.title)}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto;">
+                  <span class="wish-price">${formatPrice(w.price)}</span>
+                  <span class="wish-cat">${esc(w.category)}</span>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        if (state.viewMode === 'cards') {
+          return `
+            <div class="wish-wide-card" data-id="${w.id}">
+              <div class="wish-wide-media">
+                <img src="${esc(cover)}" alt="${esc(w.title)}" />
+                ${badges.length ? `<div class="card-top-badges">${badges.join('')}</div>` : ''}
+                ${pCount > 1 ? `<span class="photo-count-pill">${pCount} фото</span>` : ''}
+              </div>
+              <div class="wish-wide-body">
+                <div class="wish-title" style="font-size:15.5px;">${esc(w.title)}</div>
+                ${w.details ? `<p class="wish-desc">${esc(w.details)}</p>` : ''}
+                <div class="wish-wide-footer">
+                  <div>
+                    <span class="wish-price" style="font-size:14.5px;">${formatPrice(w.price)}</span>
+                    <span class="wish-cat"> · ${esc(w.category)}</span>
+                  </div>
+                  <span class="mini-action-btn primary">Відкрити</span>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        return `
+          <div class="wish-row-card" data-id="${w.id}">
+            <div class="wish-row-thumb"><img src="${esc(cover)}" alt="${esc(w.title)}" /></div>
+            <div class="wish-row-body">
+              <div class="wish-title">${esc(w.title)}</div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:3px;">
+                <span class="wish-price">${formatPrice(w.price)}</span>
+                <span class="wish-cat">· ${esc(w.category)}</span>
+                ${badges.join('')}
+              </div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-tertiary); flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>`;
+      }).join('');
+
+      container.querySelectorAll('[data-id]').forEach(el => {
+        el.addEventListener('click', () => openWishDetail(el.dataset.id));
+      });
+    }
+
+    /* =====================================================================
+       МОДАЛКА ДЕТАЛЕЙ З КАРУСЕЛЛЮ ТА LIGHTBOX
+       ===================================================================== */
+    function openWishDetail(id) {
+      const w = state.wishes.find(x => x.id === id);
+      if (!w) return;
+      haptic('light');
+      const photos = (w.photos && w.photos.length) ? w.photos : [DEMO_PHOTOS.vase];
+      let idx = 0;
+      const isPartnerView = w.owner !== state.currentUser;
+
+      let actions = '';
+      if (isPartnerView) {
+        if (!w.bookedBy) {
+          actions += `<button class="btn-green" id="actBook">Забронювати (таємно)</button>`;
+          actions += `<button class="btn-primary" id="actBought">Вже куплено (в архів)</button>`;
+        } else if (w.bookedBy === state.currentUser) {
+          actions += `<button class="btn-primary" id="actArchive">Подаровано! (в архів)</button>`;
+          actions += `<button class="btn-secondary" id="actUnbook">Зняти бронь</button>`;
+        }
+      } else {
+        actions += `<button class="btn-secondary" id="actEdit">Редагувати</button>`;
+        actions += `<button class="btn-primary" id="actArchive">Вже подарували! (в архів)</button>`;
+        actions += `<button class="btn-danger" id="actDelete">Видалити</button>`;
+      }
+      if (w.url) actions += `<a href="${esc(w.url)}" target="_blank" rel="noopener" class="btn-secondary">Відкрити магазин</a>`;
+
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">${esc(NAMES[w.owner])}</h3>
+          <button class="icon-btn" id="sheetClose"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="carousel">
+          <img id="carImg" src="${esc(photos[0])}" alt="${esc(w.title)}" />
+          ${photos.length > 1 ? `
+            <button class="carousel-nav prev" id="carPrev">‹</button>
+            <button class="carousel-nav next" id="carNext">›</button>
+            <div class="carousel-dots">${photos.map((_, i) => `<span class="carousel-dot ${i===0?'active':''}" data-i="${i}"></span>`).join('')}</div>
+          ` : ''}
+        </div>
+        <h2 style="font-size:19px; margin:0 0 5px; letter-spacing:-0.02em;">${esc(w.title)}</h2>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+          <strong style="font-size:15px;">${formatPrice(w.price)}</strong>
+          <span class="wish-cat">· ${esc(w.category)}</span>
+          ${w.priority === 'high' ? '<span class="status-badge badge-high">Хочу дуже</span>' : ''}
+        </div>
+        ${w.details ? `<p style="font-size:13.5px; color:var(--text-secondary); line-height:1.45; margin:0 0 12px;">${esc(w.details)}</p>` : ''}
+        ${isPartnerView && w.bookedBy === state.currentUser ? `<div class="info-note" style="color:var(--green); background:var(--green-bg); border-color:rgba(48,209,88,0.3);">Видно лише ${DATIVE[state.currentUser]}. ${NAMES[w.owner]} цього не бачить.</div>` : ''}
+        <div class="actions-stack">${actions}</div>
+      `);
+
+      const updateSlide = (n) => {
+        idx = (n + photos.length) % photos.length;
+        document.getElementById('carImg').src = photos[idx];
+        document.querySelectorAll('.carousel-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+      };
+
+      document.getElementById('carImg').addEventListener('click', () => {
+        lightboxPhotos = photos;
+        lightboxIdx = idx;
+        updateLightbox();
+        document.getElementById('lightbox').classList.add('open');
+      });
+      document.getElementById('carPrev')?.addEventListener('click', () => updateSlide(idx - 1));
+      document.getElementById('carNext')?.addEventListener('click', () => updateSlide(idx + 1));
+      document.querySelectorAll('.carousel-dot').forEach(d => d.addEventListener('click', () => updateSlide(Number(d.dataset.i))));
+      document.getElementById('sheetClose').addEventListener('click', closeSheet);
+
+      document.getElementById('actBook')?.addEventListener('click', () => {
+        w.bookedBy = state.currentUser;
+        addNotif(state.currentUser, `Ви таємно забронювали «${w.title}» для ${GENITIVE[w.owner]}.`);
+        haptic('success'); saveState(); renderWishes(); closeSheet();
+        showToast('Заброньовано (без спойлерів)');
+      });
+      document.getElementById('actBought')?.addEventListener('click', () => {
+        const months = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+        const now = new Date();
+        state.archive.unshift({ ...w, bookedBy: state.currentUser, boughtBy: state.currentUser, giftedDate: `${months[now.getMonth()]} ${now.getFullYear()}` });
+        state.wishes = state.wishes.filter(x => x.id !== w.id);
+        addNotif(state.currentUser, `Подарунок «${w.title}» для ${GENITIVE[w.owner]} позначено як куплений.`);
+        haptic('success'); saveState(); renderWishes(); renderArchive(); closeSheet();
+        showToast('Позначено як куплене та перенесено в архів');
+      });
+      document.getElementById('actArchive')?.addEventListener('click', () => {
+        const months = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+        const now = new Date();
+        state.archive.unshift({ ...w, giftedDate: `${months[now.getMonth()]} ${now.getFullYear()}` });
+        state.wishes = state.wishes.filter(x => x.id !== w.id);
+        haptic('success'); saveState(); renderWishes(); renderArchive(); closeSheet();
+        showToast('Перенесено в архів');
+      });
+      document.getElementById('actEdit')?.addEventListener('click', () => openWishForm(w));
+      document.getElementById('actDelete')?.addEventListener('click', () => {
+        if (w.bookedBy && w.bookedBy !== state.currentUser) {
+          addNotif(w.bookedBy, `Увага: ${NAMES[state.currentUser]} видалив(ла) бажання «${w.title}», яке ви забронювали!`, true);
+        }
+        state.wishes = state.wishes.filter(x => x.id !== w.id);
+        saveState(); renderWishes(); closeSheet(); showToast('Видалено');
+      });
+    }
+
+    function updateLightbox() {
+      const img = document.getElementById('lightboxImg');
+      if (img && lightboxPhotos[lightboxIdx]) img.src = lightboxPhotos[lightboxIdx];
+      const showNav = lightboxPhotos.length > 1;
+      document.getElementById('lightboxPrev').style.display = showNav ? 'flex' : 'none';
+      document.getElementById('lightboxNext').style.display = showNav ? 'flex' : 'none';
+    }
+        }));
+      };
+
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">${isEdit ? 'Редагувати бажання' : 'Нове бажання'}</h3>
+          <button class="icon-btn" id="sheetClose"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <form id="wishForm">
+          <div class="form-group">
+            <label class="form-label">Фотографії (1–4 шт.)</label>
+            <div style="display:flex; gap:8px; margin-bottom:6px;">
+              <label class="btn-secondary" style="height:38px; font-size:12.5px; cursor:pointer;">
+                З галереї iPhone
+                <input type="file" id="fFiles" accept="image/*" multiple style="display:none;" />
+              </label>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <input class="form-input" id="fPhotoUrl" placeholder="Або встав посилання на фото (URL)" style="padding:8px 10px; font-size:12.5px;" />
+              <button type="button" class="mini-action-btn primary" id="btnAddPhotoUrl" style="white-space:nowrap;">Додати</button>
+            </div>
+            <div class="form-photos-grid" id="formPhotosGrid"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Назва *</label>
+            <input class="form-input" id="fTitle" required value="${esc(existing?.title || '')}" placeholder="Наприклад: Керамічна ваза" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Ціна (₴)</label>
+              <input class="form-input" id="fPrice" type="number" min="0" value="${existing?.price || ''}" placeholder="1200" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Категорія</label>
+              <select class="form-select" id="fCat">
+                ${CATEGORIES.filter(c=>c!=='Усі').map(c=>`<option value="${c}" ${existing?.category===c?'selected':''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Пріоритет</label>
+            <select class="form-select" id="fPrio">
+              <option value="high" ${existing?.priority==='high'?'selected':''}>Хочу дуже</option>
+              <option value="normal" ${(!existing || existing?.priority==='normal')?'selected':''}>Було б класно</option>
+              <option value="later" ${existing?.priority==='later'?'selected':''}>Ідея на потім</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Посилання на магазин</label>
+            <input class="form-input" id="fUrl" type="url" value="${esc(existing?.url || '')}" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Коментар</label>
+            <textarea class="form-textarea" id="fDetails" placeholder="Колір, розмір, побажання...">${esc(existing?.details || '')}</textarea>
+          </div>
+          <button type="submit" class="btn-primary">${isEdit ? 'Зберегти зміни' : 'Додати у мій список'}</button>
+        </form>
+      `);
+
+      renderFormPhotos();
+      document.getElementById('sheetClose').addEventListener('click', closeSheet);
+
+      document.getElementById('fFiles').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []).slice(0, 4 - photos.length);
+        for (const f of files) {
+          try {
+            const dataUrl = await compressImage(f, 900, 0.78);
+            photos.push(dataUrl);
+          } catch (err) {}
+        }
+        renderFormPhotos();
+        showToast('Фото стиснуто та додано');
+      });
+
+      document.getElementById('btnAddPhotoUrl').addEventListener('click', () => {
+        const inp = document.getElementById('fPhotoUrl');
+        const url = inp.value.trim();
+        if (!url) return;
+        if (photos.length >= 4) return showToast('Максимум 4 фото');
+        photos.push(url);
+        inp.value = '';
+        renderFormPhotos();
+      });
+
+      document.getElementById('wishForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('fTitle').value.trim();
+        if (!title) return;
+        const finalPhotos = photos.length ? photos : [DEMO_PHOTOS.vase];
+
+        if (isEdit) {
+          if (existing.bookedBy && existing.bookedBy !== state.currentUser && existing.title !== title) {
+            addNotif(existing.bookedBy, `${NAMES[state.currentUser]} оновив(ла) заброньоване бажання: «${title}».`, true);
+          }
+          existing.title = title;
+          existing.price = Number(document.getElementById('fPrice').value) || 0;
+          existing.category = document.getElementById('fCat').value;
+          existing.priority = document.getElementById('fPrio').value;
+          existing.url = document.getElementById('fUrl').value.trim();
+          existing.details = document.getElementById('fDetails').value.trim();
+          existing.photos = finalPhotos;
+          showToast('Оновлено');
+        } else {
+          state.wishes.unshift({
+            id: 'w_' + Date.now(),
+            owner: state.currentUser,
+            title,
+            price: Number(document.getElementById('fPrice').value) || 0,
+            category: document.getElementById('fCat').value,
+            priority: document.getElementById('fPrio').value,
+            url: document.getElementById('fUrl').value.trim(),
+            details: document.getElementById('fDetails').value.trim(),
+            photos: finalPhotos,
+            bookedBy: null,
+            boughtBy: null,
+            createdAt: Date.now()
+          });
+          ui.listMode = 'mine';
+          document.querySelectorAll('#listOwnerSeg .segmented-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'mine'));
+          addNotif(getPartner(), `${NAMES[state.currentUser]} додав(ла) нове бажання: «${title}».`);
+          showToast('Додано у ваш список');
+        }
+        haptic('success'); saveState(); renderWishes(); closeSheet();
+      });
+    }
+
+    /* =====================================================================
+       ШТОРКА «ОФОРМЛЕННЯ ТА ШПАЛЕРИ»
+       ===================================================================== */
+    function openAppearanceSheet() {
+      const render = () => {
+        const ap = getActiveAppearance();
+        openSheet(`
+          <div class="sheet-header">
+            <h3 class="sheet-title">Оформлення та шпалери</h3>
+            <button class="icon-btn" id="sheetClose"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          </div>
+          <div class="segmented" id="apScopeSeg">
+            <button class="segmented-btn ${state.appearanceScope==='individual'?'active':''}" data-scope="individual">Шпалери ${GENITIVE[state.currentUser]}</button>
+            <button class="segmented-btn ${state.appearanceScope==='shared'?'active':''}" data-scope="shared">Спільний для обох</button>
+          </div>
+
+          <div class="section-title" style="margin-top:10px;">Тема</div>
+          <div class="segmented three" id="apThemeSeg">
+            <button class="segmented-btn ${ap.theme==='dark'?'active':''}" data-t="dark">Темна (OLED)</button>
+            <button class="segmented-btn ${ap.theme==='light'?'active':''}" data-t="light">Світла</button>
+            <button class="segmented-btn ${ap.theme==='system'?'active':''}" data-t="system">Системна</button>
+          </div>
+
+          <div class="section-title">Кольоровий акцент</div>
+          <div class="accent-row" id="apAccents">
+            ${ACCENTS.map(a => `<button class="accent-dot ${ap.accent===a.id?'active':''}" data-a="${a.id}" title="${a.name}" style="background:${ap.theme==='light'?a.light:a.dark};"></button>`).join('')}
+          </div>
+
+          <div class="section-title" style="margin-top:14px;">Галерея шпалер</div>
+          <div class="wp-grid" id="apWallpapers">
+            ${WALLPAPERS.map(w => `<div class="wp-thumb ${!ap.customPhoto && ap.wallpaper===w.id?'active':''}" data-w="${w.id}" style="background-image:${w.css}; background-color:${w.id==='clean'?'#18181b':'transparent'};"><span>${w.name}</span></div>`).join('')}
+          </div>
+
+          <div class="section-title" style="margin-top:14px;">Власні шпалери</div>
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <label class="btn-secondary" style="height:38px; font-size:12.5px; cursor:pointer;">
+              Завантажити своє фото з iPhone
+              <input type="file" id="apFile" accept="image/*" style="display:none;" />
+            </label>
+            ${ap.customPhoto ? `<button class="btn-danger" id="apClearPhoto" style="width:auto; padding:0 12px; height:38px; font-size:12px;">Прибрати</button>` : ''}
+          </div>
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <input class="form-input" id="apUrl" placeholder="Посилання на шпалери (URL)" style="padding:8px 10px; font-size:12.5px;" />
+            <button class="mini-action-btn primary" id="apUrlBtn">OK</button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head"><span>Розмиття фону (Blur)</span><strong id="blurVal">${ap.blur}px</strong></div>
+            <input type="range" id="apBlur" min="0" max="24" value="${ap.blur}" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Затемнення / Вуаль</span><strong id="dimVal">${ap.dim}%</strong></div>
+            <input type="range" id="apDim" min="0" max="85" value="${ap.dim}" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div style="font-size:13.5px; font-weight:600;">Матове скло</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">Вимкніть для щільних карток</div>
+            </div>
+            <div class="switch ${ap.glass?'on':''}" id="apGlass"></div>
+          </div>
+        `);
+
+        document.getElementById('sheetClose').addEventListener('click', closeSheet);
+        document.querySelectorAll('#apScopeSeg .segmented-btn').forEach(b => b.addEventListener('click', () => {
+          state.appearanceScope = b.dataset.scope;
+          saveState(); applyAppearance(); render();
+        }));
+        document.querySelectorAll('#apThemeSeg .segmented-btn').forEach(b => b.addEventListener('click', () => {
+          getActiveAppearance().theme = b.dataset.t;
+          saveState(); applyAppearance(); render();
+        }));
+        document.querySelectorAll('#apAccents .accent-dot').forEach(b => b.addEventListener('click', () => {
+          getActiveAppearance().accent = b.dataset.a;
+          haptic('light'); saveState(); applyAppearance(); render();
+        }));
+        document.querySelectorAll('#apWallpapers .wp-thumb').forEach(b => b.addEventListener('click', () => {
+          const cur = getActiveAppearance();
+          cur.customPhoto = '';
+          cur.wallpaper = b.dataset.w;
+          haptic('light'); saveState(); applyAppearance(); render();
+        }));
+        document.getElementById('apFile').addEventListener('change', async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          getActiveAppearance().customPhoto = await compressImage(f, 1080, 0.72);
+          saveState(); applyAppearance(); render(); showToast('Власні шпалери застосовано');
+        });
+        document.getElementById('apClearPhoto')?.addEventListener('click', () => {
+          getActiveAppearance().customPhoto = '';
+          saveState(); applyAppearance(); render();
+        });
+        document.getElementById('apUrlBtn').addEventListener('click', () => {
+          const u = document.getElementById('apUrl').value.trim();
+          if (!u) return;
+          getActiveAppearance().customPhoto = u;
+          saveState(); applyAppearance(); render();
+        });
+        document.getElementById('apBlur').addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          getActiveAppearance().blur = v;
+          document.getElementById('blurVal').textContent = `${v}px`;
+          applyAppearance(); saveState();
+        });
+        document.getElementById('apDim').addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          getActiveAppearance().dim = v;
+          document.getElementById('dimVal').textContent = `${v}%`;
+          applyAppearance(); saveState();
+        });
+        document.getElementById('apGlass').addEventListener('click', () => {
+          getActiveAppearance().glass = !getActiveAppearance().glass;
+          saveState(); applyAppearance(); render();
+        });
+      };
+      render();
+    }
+
+    /* =====================================================================
+       ІДЕЯ / АРХІВ / ПРОФІЛЬ / СПОВІЩЕННЯ
+       ===================================================================== */
+    function drawIdea() {
+      const partner = getPartner();
+      let pool = state.wishes.filter(w => w.owner === partner && !w.bookedBy && matchBudget(w.price, ui.ideaBudget));
+      const box = document.getElementById('ideaResultBox');
+      if (!pool.length) {
+        box.innerHTML = `<div class="empty-state"><h3>Немає вільних варіантів</h3><p>Збільште бюджет</p></div>`;
+        return;
+      }
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      haptic('medium');
+      box.innerHTML = `
+        <div class="glass-card" style="padding:14px;">
+          <div style="border-radius:14px; overflow:hidden; aspect-ratio:16/10; margin-bottom:12px;">
+            <img src="${esc(picked.photos[0])}" style="width:100%; height:100%; object-fit:cover;" />
+          </div>
+          <h3 style="margin:0 0 4px; font-size:17px;">${esc(picked.title)}</h3>
+          <div style="font-size:14px; font-weight:700; margin-bottom:10px;">${formatPrice(picked.price)} · <span style="font-weight:400; color:var(--text-secondary);">${esc(picked.category)}</span></div>
+          <div class="actions-stack">
+            <button class="btn-green" id="ideaBook">Забронювати зараз</button>
+            <button class="btn-secondary" id="ideaOpen">Детальніше</button>
+          </div>
+        </div>`;
+      document.getElementById('ideaBook').addEventListener('click', () => {
+        picked.bookedBy = state.currentUser;
+        addNotif(state.currentUser, `Ви таємно забронювали «${picked.title}» для ${GENITIVE[picked.owner]}.`);
+        saveState(); renderWishes(); showToast('Таємно заброньовано!');
+        box.innerHTML = `<div class="info-note" style="text-align:center;">Заброньовано вами. Видно лише ${DATIVE[state.currentUser]}.</div>`;
+      });
+      document.getElementById('ideaOpen').addEventListener('click', () => openWishDetail(picked.id));
+    }
+
+    function renderArchive() {
+      let items = [...state.archive];
+      if (ui.archiveFilter !== 'all') items = items.filter(a => a.owner === ui.archiveFilter);
+      const el = document.getElementById('archiveList');
+      if (!items.length) {
+        el.innerHTML = `<div class="empty-state"><h3>Архів порожній</h3><p>Тут з\'являться подаровані бажання</p></div>`;
+        return;
+      }
+      el.innerHTML = items.map(a => `
+        <div class="wish-row-card" style="cursor:default;">
+          <div class="wish-row-thumb"><img src="${esc((a.photos && a.photos[0]) || DEMO_PHOTOS.vase)}" /></div>
+          <div class="wish-row-body">
+            <div class="wish-title">${esc(a.title)}</div>
+            <div class="wish-cat">${formatPrice(a.price)} · ${esc(a.giftedDate)}</div>
+          </div>
+          <button class="mini-action-btn" data-restore="${a.id}">Повернути</button>
+        </div>`).join('');
+      el.querySelectorAll('[data-restore]').forEach(b => b.addEventListener('click', () => {
+        const idx = state.archive.findIndex(x => x.id === b.dataset.restore);
+        if (idx === -1) return;
+        const [item] = state.archive.splice(idx, 1);
+        delete item.giftedDate;
+        item.bookedBy = null;
+        state.wishes.unshift(item);
+        saveState(); renderArchive(); renderWishes(); showToast('Повернуто у список');
+      }));
+    }
+
+    function renderProfile() {
+      const renderSizes = (person, id) => {
+        const fields = [
+          { k: 'clothes', l: 'Одяг' },
+          { k: 'shoes', l: 'Взуття' },
+          { k: 'ring', l: 'Кільце' },
+          { k: 'note', l: 'Нотатка' }
+        ];
+        const el = document.getElementById(id);
+        el.innerHTML = fields.map(f => `<div class="size-row"><span class="size-label">${f.l}</span><input class="size-input" data-p="${person}" data-k="${f.k}" value="${esc(state.sizes[person][f.k]||'')}" /></div>`).join('');
+        el.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+          state.sizes[inp.dataset.p][inp.dataset.k] = inp.value;
+          saveState(); showToast('Збережено');
+        }));
+      };
+      renderSizes('ira', 'sizesIra');
+      renderSizes('anton', 'sizesAnton');
+
+      const getDays = (m, d) => {
+        const now = new Date();
+        const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        let next = new Date(now.getFullYear(), m - 1, d);
+        if (next < t) next = new Date(now.getFullYear() + 1, m - 1, d);
+        return Math.round((next - t) / 86400000);
+      };
+      const el = document.getElementById('datesList');
+      el.innerHTML = state.dates.map(d => ({ ...d, days: getDays(d.month, d.day) })).sort((a,b)=>a.days-b.days).map(d => `
+        <div class="date-item">
+          <div><div style="font-size:13.5px; font-weight:600;">${esc(d.title)}</div><div class="wish-cat">${d.day}.${String(d.month).padStart(2,'0')}</div></div>
+          <span class="date-countdown">${d.days===0?'Сьогодні':d.days+' дн.'}</span>
+        </div>`).join('');
+    }
+
+    function openNotifications() {
+      const list = state.notifications.filter(n => n.recipient === state.currentUser);
+      list.forEach(n => n.read = true);
+      saveState(); renderNotifBadge();
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">Сповіщення · ${NAMES[state.currentUser]}</h3>
+          <button class="icon-btn" id="sheetClose"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        ${list.length ? list.map(n => `<div class="notif-item ${n.warn?'warn':''}"><div style="font-size:13.5px;">${esc(n.text)}</div><div class="wish-cat" style="margin-top:4px;">${esc(n.time)}</div></div>`).join('') : '<div class="empty-state"><h3>Поки тихо</h3></div>'}
+      `);
+      document.getElementById('sheetClose').addEventListener('click', closeSheet);
+    }
+
+    function openSheet(html) {
+      document.getElementById('sheetBody').innerHTML = html;
+      document.getElementById('sheetBackdrop').classList.add('open');
+    }
+    function closeSheet() {
+      document.getElementById('sheetBackdrop').classList.remove('open');
+    }
+
+    /* =====================================================================
+       ПОДІЇ
+       ===================================================================== */
+    document.getElementById('sheetBackdrop').addEventListener('click', (e) => { if (e.target.id === 'sheetBackdrop') closeSheet(); });
+    document.getElementById('lightboxClose').addEventListener('click', () => document.getElementById('lightbox').classList.remove('open'));
+    document.getElementById('lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox') e.target.classList.remove('open'); });
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
+      ui.activeTab = b.dataset.tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${ui.activeTab}`).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x === b));
+      if (ui.activeTab === 'archive') renderArchive();
+      if (ui.activeTab === 'profile') renderProfile();
+    }));
+
+    document.querySelectorAll('#listOwnerSeg .segmented-btn').forEach(b => b.addEventListener('click', () => {
+      ui.listMode = b.dataset.mode;
+    document.getElementById('lightboxPrev').addEventListener('click', () => {
+      lightboxIdx = (lightboxIdx - 1 + lightboxPhotos.length) % lightboxPhotos.length;
+      updateLightbox();
+    });
+    document.getElementById('lightboxNext').addEventListener('click', () => {
+      lightboxIdx = (lightboxIdx + 1) % lightboxPhotos.length;
+      updateLightbox();
+    });
+
+    document.getElementById('btnQuickTheme').addEventListener('click', () => {
+      const ap = getActiveAppearance();
+      ap.theme = ap.theme === 'dark' ? 'light' : 'dark';
+      haptic('light');
+      saveState();
+      applyAppearance();
+      showToast(ap.theme === 'dark' ? 'Темна тема (OLED)' : 'Світла тема');
+    });
+
+    document.getElementById('btnSwitchUserProfile').addEventListener('click', () => {
+      document.getElementById('btnSwitchUser').click();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => { ui.search = e.target.value; renderWishes(); });
+    document.getElementById('budgetFilter').addEventListener('change', e => { ui.budget = e.target.value; renderWishes(); });
+    document.getElementById('sortSelect').addEventListener('change', e => { ui.sort = e.target.value; renderWishes(); });
+
+    document.querySelectorAll('#ideaBudgetGrid .budget-btn').forEach(b => b.addEventListener('click', () => {
+      ui.ideaBudget = b.dataset.budget;
+      document.querySelectorAll('#ideaBudgetGrid .budget-btn').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    document.getElementById('btnDrawIdea').addEventListener('click', drawIdea);
+
+    document.querySelectorAll('#archiveFilter .segmented-btn').forEach(b => b.addEventListener('click', () => {
+      ui.archiveFilter = b.dataset.arch;
+      document.querySelectorAll('#archiveFilter .segmented-btn').forEach(x => x.classList.toggle('active', x === b));
+      renderArchive();
+    }));
+
+    document.getElementById('btnAddDate').addEventListener('click', () => {
+      openSheet(`
+        <div class="sheet-header"><h3 class="sheet-title">Нова дата</h3><button class="icon-btn" id="sheetClose">×</button></div>
+        <form id="df">
+          <div class="form-group"><label class="form-label">Назва</label><input class="form-input" id="dt" required placeholder="Річниця" /></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">День</label><input class="form-input" id="dd" type="number" min="1" max="31" required /></div>
+            <div class="form-group"><label class="form-label">Місяць</label><input class="form-input" id="dm" type="number" min="1" max="12" required /></div>
+          </div>
+          <button type="submit" class="btn-primary">Зберегти</button>
+        </form>`);
+      document.getElementById('sheetClose').addEventListener('click', closeSheet);
+      document.getElementById('df').addEventListener('submit', e => {
+        e.preventDefault();
+        state.dates.push({ id: 'd_' + Date.now(), title: document.getElementById('dt').value.trim(), day: Number(document.getElementById('dd').value), month: Number(document.getElementById('dm').value) });
+        saveState(); renderProfile(); closeSheet(); showToast('Дату додано');
+      });
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = 'nash-wishlist.json';
+      a.click();
+      showToast('Експортовано JSON');
+    });
+
+    document.getElementById('importFile').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          state = { ...getDefaultState(), ...JSON.parse(r.result) };
+          saveState(); applyAppearance(); renderHeader(); renderWishes(); renderArchive(); renderProfile();
+          showToast('Імпортовано успішно');
+        } catch (err) { showToast('Помилка читання JSON'); }
+      };
+      r.readAsText(f);
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state = getDefaultState();
+      saveState(); applyAppearance(); renderHeader(); renderCategoryChips(); renderWishes(); renderArchive(); renderProfile();
+      showToast('Демо-дані відновлено');
+    });
+
+    // Старт
+    checkTelegramAccess();
+    applyAppearance();
+    renderHeader();
+    renderCategoryChips();
+    renderWishes();
+    renderArchive();
+    renderProfile();
+  </script>
+</body>
+</html>
