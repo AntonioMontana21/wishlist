@@ -3,12 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Наш Вішліст — Антон та Ірина</title>
-  <!-- Єдиний дозволений зовнішній скрипт: Telegram WebApp SDK (із безпечною перевіркою у JS) -->
+  <title>Наш Вішліст</title>
+
+  <!-- Єдині дозволені зовнішні скрипти -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <style>
     /* =====================================================================
-       1. СКИДАННЯ СТИЛІВ ТА БАЗОВА ГІГІЄНА CSS
+       1. СКИДАННЯ СТИЛІВ ТА БАЗОВА АРХІТЕКТУРА
        ===================================================================== */
     *, *::before, *::after {
       box-sizing: border-box;
@@ -17,8 +21,8 @@
     }
 
     html, body {
-      height: 100%;
       width: 100%;
+      height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -37,8 +41,9 @@
       user-select: none;
     }
 
-    input, textarea, select {
+    input, select, textarea {
       font: inherit;
+      font-size: 16px; /* Забороняє авто-зум в iOS Safari/WebView */
       color: inherit;
       background: none;
       border: none;
@@ -65,9 +70,8 @@
     :root {
       --accent: #f5f5f7;
       --accent-fg: #09090b;
-      --accent-soft: rgba(245, 245, 247, 0.14);
       --wp-blur: 0px;
-      --wp-veil: 0.25;
+      --wp-dim: 0.25;
       --card-blur: 18px;
       --radius-xl: 24px;
       --radius-lg: 20px;
@@ -79,45 +83,45 @@
       --warning-bg: rgba(255, 159, 10, 0.18);
       --danger: #ff453a;
       --danger-bg: rgba(255, 69, 58, 0.16);
+      --info: #0a84ff;
+      --info-bg: rgba(10, 132, 255, 0.16);
     }
 
     :root[data-theme="dark"] {
-      --bg-outer: #050507;
+      --bg-outer: #000000;
       --bg-base: #000000;
-      --surface: rgba(17, 17, 19, 0.78);
+      --surface: rgba(18, 18, 20, 0.78);
       --surface-solid: #111113;
-      --surface-elevated: rgba(28, 28, 32, 0.84);
-      --surface-hover: rgba(40, 40, 46, 0.9);
-      --border: rgba(255, 255, 255, 0.1);
-      --border-strong: rgba(255, 255, 255, 0.2);
+      --surface-elevated: rgba(28, 28, 32, 0.88);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
       --text-primary: #f5f5f7;
       --text-secondary: #a1a1aa;
       --text-muted: #71717a;
-      --veil-rgb: 0, 0, 0;
-      --nav-bg: rgba(12, 12, 15, 0.84);
-      --sheet-bg: rgba(18, 18, 22, 0.96);
-      --backdrop: rgba(0, 0, 0, 0.68);
+      --dim-rgb: 0, 0, 0;
+      --nav-bg: rgba(10, 10, 12, 0.86);
+      --sheet-bg: rgba(18, 18, 22, 0.97);
+      --backdrop: rgba(0, 0, 0, 0.70);
       --input-bg: rgba(255, 255, 255, 0.08);
       --seg-bg: rgba(255, 255, 255, 0.08);
       --seg-active: rgba(255, 255, 255, 0.18);
     }
 
     :root[data-theme="light"] {
-      --bg-outer: #e5e5ea;
-      --bg-base: #f5f5f7;
-      --surface: rgba(255, 255, 255, 0.82);
-      --surface-solid: #ffffff;
-      --surface-elevated: rgba(242, 242, 247, 0.9);
-      --surface-hover: #ffffff;
+      --bg-outer: #f2f2f7;
+      --bg-base: #ffffff;
+      --surface: rgba(255, 255, 255, 0.84);
+      --surface-solid: #f5f5f7;
+      --surface-elevated: rgba(242, 242, 247, 0.92);
       --border: rgba(0, 0, 0, 0.08);
       --border-strong: rgba(0, 0, 0, 0.16);
       --text-primary: #1d1d1f;
       --text-secondary: #52525b;
       --text-muted: #8e8e93;
-      --veil-rgb: 245, 245, 247;
-      --nav-bg: rgba(255, 255, 255, 0.86);
+      --dim-rgb: 255, 255, 255;
+      --nav-bg: rgba(255, 255, 255, 0.88);
       --sheet-bg: rgba(250, 250, 252, 0.98);
-      --backdrop: rgba(0, 0, 0, 0.35);
+      --backdrop: rgba(0, 0, 0, 0.36);
       --input-bg: rgba(0, 0, 0, 0.055);
       --seg-bg: rgba(0, 0, 0, 0.06);
       --seg-active: #ffffff;
@@ -129,7 +133,7 @@
     }
 
     /* =====================================================================
-       3. КАРКАС ЗАСТОСУНКУ (iPhone Shell)
+       3. КАРКАС (iPhone Shell) ТА ШПАЛЕРИ
        ===================================================================== */
     .viewport-wrap {
       min-height: 100dvh;
@@ -158,8 +162,7 @@
       }
     }
 
-    /* Шпалери та затемнення */
-    .wp-layer, .wp-veil {
+    .wp-layer, .wp-dim {
       position: fixed;
       top: 0;
       bottom: 0;
@@ -176,31 +179,27 @@
       background-position: center;
       background-repeat: no-repeat;
       filter: blur(var(--wp-blur));
-      transition: filter 0.15s ease, background 0.3s ease;
+      transition: filter 0.15s ease, background 0.25s ease;
     }
 
-    .wp-veil {
-      background: rgba(var(--veil-rgb), var(--wp-veil));
+    .wp-dim {
+      background: rgba(var(--dim-rgb), var(--wp-dim));
       transition: background 0.15s ease;
     }
 
-    /* Екран помилки / закритого доступу */
+    /* Екран закритого доступу */
     .access-denied {
       position: fixed;
       inset: 0;
       z-index: 999;
       background: var(--bg-base);
       color: var(--text-primary);
-      display: none;
+      display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 32px;
       text-align: center;
-    }
-
-    .access-denied.is-open {
-      display: flex;
     }
 
     .access-icon-box {
@@ -212,28 +211,18 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
-    .error-banner {
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 1000;
-      max-width: 440px;
-      width: calc(100% - 24px);
-      background: var(--danger);
-      color: #ffffff;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      display: none;
-    }
-
-    .error-banner.is-open {
-      display: block;
+    .access-id-pill {
+      margin-top: 16px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
     }
 
     /* =====================================================================
@@ -242,32 +231,65 @@
     .app-header {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 25;
       padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
       background: var(--nav-bg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
       border-bottom: 1px solid var(--border);
     }
 
-    .header-row-top {
+    .header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
 
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
     .app-title {
       font-size: 20px;
       font-weight: 700;
       letter-spacing: -0.025em;
-      color: var(--text-primary);
+      white-space: nowrap;
     }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
+
+    .sync-pill.is-online .sync-dot { background: var(--success); }
+    .sync-pill.is-syncing .sync-dot { background: var(--warning); }
+    .sync-pill.is-offline .sync-dot { background: var(--danger); }
 
     .header-icons {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      flex-shrink: 0;
     }
 
     .circle-btn {
@@ -281,12 +303,10 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.12s ease, background 0.18s ease;
+      transition: transform 0.12s ease;
     }
 
-    .circle-btn:active {
-      transform: scale(0.92);
-    }
+    .circle-btn:active { transform: scale(0.92); }
 
     .badge-count {
       position: absolute;
@@ -306,59 +326,8 @@
       border: 2px solid var(--bg-base);
     }
 
-    .header-row-sub {
-      margin-top: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .viewer-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 11px 5px 6px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--text-primary);
-    }
-
-    .viewer-pill:active {
-      transform: scale(0.97);
-    }
-
-    .viewer-avatar {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--accent);
-      color: var(--accent-fg);
-      font-size: 11px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .lock-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-    }
-
     /* =====================================================================
-       5. ОСНОВНИЙ КОНТЕНТ ТА ЕЛЕМЕНТИ КЕРУВАННЯ
+       5. ОСНОВНИЙ КОНТЕНТ ТА ФІЛЬТРИ
        ===================================================================== */
     .main-content {
       position: relative;
@@ -367,13 +336,8 @@
       padding: 14px 16px calc(96px + env(safe-area-inset-bottom, 0px));
     }
 
-    .tab-section {
-      display: none;
-    }
-
-    .tab-section.is-active {
-      display: block;
-    }
+    .tab-section { display: none; }
+    .tab-section.is-active { display: block; }
 
     .segmented {
       display: grid;
@@ -385,27 +349,23 @@
       margin-bottom: 12px;
     }
 
-    .segmented.cols-3 {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
     .seg-btn {
-      height: 34px;
+      height: 36px;
       border-radius: 9px;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--text-secondary);
-      transition: background 0.18s ease, color 0.18s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 6px;
+      transition: background 0.16s ease, color 0.16s ease;
     }
 
     .seg-btn.is-active {
       background: var(--seg-active);
       color: var(--text-primary);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
     }
 
     .controls-row {
@@ -429,14 +389,13 @@
     }
 
     .ctrl-input, .ctrl-select {
-      height: 38px;
-      border-radius: 11px;
+      height: 40px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
       backdrop-filter: blur(var(--card-blur));
       -webkit-backdrop-filter: blur(var(--card-blur));
       color: var(--text-primary);
-      font-size: 13.5px;
     }
 
     .ctrl-input {
@@ -444,13 +403,11 @@
       padding: 0 12px 0 34px;
     }
 
-    .ctrl-input::placeholder {
-      color: var(--text-muted);
-    }
+    .ctrl-input::placeholder { color: var(--text-muted); }
 
     .ctrl-select {
       padding: 0 10px;
-      font-size: 12.5px;
+      font-size: 14px;
       font-weight: 500;
       background-color: var(--surface-solid);
     }
@@ -463,21 +420,21 @@
       scrollbar-width: none;
     }
 
-    .chips-bar::-webkit-scrollbar {
-      display: none;
-    }
+    .chips-bar::-webkit-scrollbar { display: none; }
 
     .chip-btn {
       flex-shrink: 0;
-      height: 30px;
+      height: 32px;
       padding: 0 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 500;
-      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .chip-btn.is-active {
@@ -493,6 +450,7 @@
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
     .view-pills {
@@ -505,10 +463,10 @@
     }
 
     .view-pill-btn {
-      height: 28px;
+      height: 30px;
       padding: 0 9px;
       border-radius: 8px;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-secondary);
       display: inline-flex;
@@ -521,8 +479,25 @@
       color: var(--text-primary);
     }
 
+    .budget-summary-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: var(--success-bg);
+      border: 1px solid rgba(48, 209, 88, 0.32);
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .budget-summary-card strong {
+      color: var(--success);
+    }
+
     /* =====================================================================
-       6. КАРТКИ БАЖАНЬ (3 РЕЖИМИ: СІТКА, КАРТКИ, СПИСОК)
+       6. КАРТКИ БАЖАНЬ (СІТКА / КАРТКИ / СПИСОК)
        ===================================================================== */
     .wish-grid {
       display: grid;
@@ -552,15 +527,22 @@
       transition: transform 0.14s ease;
     }
 
-    .card-surface:active {
-      transform: scale(0.985);
-    }
+    .card-surface:active { transform: scale(0.985); }
 
-    /* Сітка */
     .grid-card {
       display: flex;
       flex-direction: column;
       cursor: pointer;
+    }
+
+    .media-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-elevated);
+      color: var(--text-muted);
     }
 
     .grid-media {
@@ -608,14 +590,14 @@
       font-size: 13px;
       font-weight: 700;
       color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
     }
 
     .wish-cat {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--text-secondary);
     }
 
-    /* Картки (editorial) */
     .editorial-card {
       border-radius: var(--radius-lg);
       overflow: hidden;
@@ -627,6 +609,7 @@
       aspect-ratio: 16 / 10;
       background: var(--surface-elevated);
       overflow: hidden;
+      cursor: pointer;
     }
 
     .editorial-media img {
@@ -635,15 +618,13 @@
       object-fit: cover;
     }
 
-    .editorial-body {
-      padding: 14px;
-    }
+    .editorial-body { padding: 14px; }
 
     .editorial-note {
       font-size: 13px;
       line-height: 1.45;
       color: var(--text-secondary);
-      margin: 6px 0 12px;
+      margin: 6px 0 10px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -657,7 +638,6 @@
       margin-top: 10px;
     }
 
-    /* Список */
     .list-row {
       display: flex;
       align-items: center;
@@ -695,7 +675,6 @@
       flex-shrink: 0;
     }
 
-    /* Бейджі */
     .media-badges {
       position: absolute;
       top: 8px;
@@ -713,33 +692,17 @@
       gap: 4px;
       padding: 3px 8px;
       border-radius: 999px;
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
       line-height: 1.2;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
 
-    .badge-high {
-      background: rgba(255, 159, 10, 0.92);
-      color: #1c1000;
-    }
-
-    .badge-reserved {
-      background: rgba(48, 209, 88, 0.92);
-      color: #03210b;
-    }
-
-    .badge-bought {
-      background: rgba(10, 132, 255, 0.92);
-      color: #ffffff;
-    }
-
-    .badge-subtle {
-      background: var(--surface-elevated);
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
-    }
+    .badge-must { background: rgba(255, 159, 10, 0.94); color: #1c1000; }
+    .badge-dream { background: rgba(175, 82, 222, 0.92); color: #ffffff; }
+    .badge-booked { background: rgba(48, 209, 88, 0.94); color: #03210b; }
+    .badge-subtle { background: var(--surface-elevated); color: var(--text-secondary); border: 1px solid var(--border); }
 
     .photo-counter {
       position: absolute;
@@ -776,10 +739,10 @@
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      background: rgba(0, 0, 0, 0.52);
+      background: rgba(0, 0, 0, 0.54);
       color: #ffffff;
       font-size: 20px;
       display: flex;
@@ -800,7 +763,7 @@
       gap: 5px;
       padding: 4px 8px;
       border-radius: 999px;
-      background: rgba(0, 0, 0, 0.42);
+      background: rgba(0, 0, 0, 0.45);
     }
 
     .car-dot {
@@ -817,7 +780,7 @@
     }
 
     /* =====================================================================
-       7. КНОПКИ ТА ПАНЕЛІ
+       7. КНОПКИ, ПАНЕЛІ, ПОРОЖНІ СТАНИ
        ===================================================================== */
     .panel-card {
       background: var(--surface);
@@ -830,7 +793,7 @@
     }
 
     .panel-title {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -839,13 +802,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .btn-primary, .btn-secondary, .btn-success, .btn-danger {
       width: 100%;
-      height: 44px;
+      height: 46px;
       border-radius: 14px;
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
@@ -861,14 +825,14 @@
     .btn-primary { background: var(--accent); color: var(--accent-fg); }
     .btn-secondary { background: var(--surface-elevated); color: var(--text-primary); border: 1px solid var(--border-strong); }
     .btn-success { background: var(--success); color: #03210b; }
-    .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(255, 69, 58, 0.3); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(255, 69, 58, 0.30); }
 
     .btn-sm {
-      height: 34px;
+      height: 36px;
       padding: 0 12px;
       width: auto;
       border-radius: 10px;
-      font-size: 12.5px;
+      font-size: 13px;
     }
 
     .actions-stack {
@@ -879,7 +843,7 @@
     }
 
     .note-box {
-      font-size: 12.5px;
+      font-size: 13px;
       line-height: 1.45;
       color: var(--text-secondary);
       padding: 10px 12px;
@@ -891,35 +855,66 @@
     .note-box.success {
       background: var(--success-bg);
       color: var(--success);
-      border-color: rgba(48, 209, 88, 0.3);
+      border-color: rgba(48, 209, 88, 0.30);
     }
 
-    /* Порожній стан */
     .empty-state {
       text-align: center;
-      padding: 40px 20px;
+      padding: 44px 22px;
       background: var(--surface);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       color: var(--text-secondary);
     }
 
     .empty-state svg {
-      margin: 0 auto 10px;
-      opacity: 0.55;
+      margin: 0 auto 12px;
+      opacity: 0.5;
     }
 
     .empty-state h3 {
-      font-size: 15.5px;
+      font-size: 16px;
+      font-weight: 700;
       color: var(--text-primary);
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
 
     .empty-state p {
-      font-size: 13px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin-bottom: 16px;
     }
 
-    /* Профіль: розміри та дати */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .stat-tile {
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
     .size-row, .date-row, .toggle-row {
       display: flex;
       align-items: center;
@@ -940,22 +935,29 @@
       flex-shrink: 0;
     }
 
+    .size-value {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: right;
+      word-break: break-word;
+    }
+
     .size-input {
       flex: 1;
       text-align: right;
-      font-size: 13.5px;
+      font-size: 16px;
       font-weight: 500;
       color: var(--text-primary);
-      padding: 4px 8px;
+      padding: 5px 8px;
       border-radius: 8px;
+      min-width: 0;
     }
 
-    .size-input:focus {
-      background: var(--input-bg);
-    }
+    .size-input:focus { background: var(--input-bg); }
 
     .countdown-pill {
-      padding: 4px 9px;
+      padding: 4px 10px;
       border-radius: 99px;
       font-size: 11.5px;
       font-weight: 700;
@@ -964,7 +966,12 @@
       white-space: nowrap;
     }
 
-    /* Свічер */
+    .countdown-pill.is-today {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: rgba(48, 209, 88, 0.35);
+    }
+
     .switch {
       position: relative;
       width: 44px;
@@ -993,12 +1000,10 @@
       border-color: var(--success);
     }
 
-    .switch.is-on::after {
-      transform: translateX(18px);
-    }
+    .switch.is-on::after { transform: translateX(18px); }
 
     /* =====================================================================
-       8. ФІКСОВАНА НИЖНЯ НАВІГАЦІЯ (ГОРИЗОНТАЛЬНИЙ FLEX)
+       8. ФІКСОВАНА НИЖНЯ НАВІГАЦІЯ
        ===================================================================== */
     .bottom-nav {
       position: fixed;
@@ -1047,50 +1052,44 @@
     }
 
     .nav-add-btn {
-      width: 50px;
-      height: 50px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       background: var(--accent);
       color: var(--accent-fg);
       display: flex;
       align-items: center;
       justify-content: center;
-      transform: translateY(-10px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+      transform: translateY(-12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
       border: 3px solid var(--bg-base);
       transition: transform 0.14s ease;
     }
 
-    .nav-add-btn:active {
-      transform: translateY(-10px) scale(0.92);
-    }
+    .nav-add-btn:active { transform: translateY(-12px) scale(0.92); }
 
     /* =====================================================================
-       9. МОДАЛЬНІ ВІКНА, ШТОРКИ, ФОРМИ, LIGHTBOX
+       9. ШТОРКИ (BOTTOM SHEETS), ФОРМИ, ОФОРМЛЕННЯ, LIGHTBOX, CONFIRM
        ===================================================================== */
     .sheet-overlay {
       position: fixed;
       inset: 0;
       z-index: 60;
       background: var(--backdrop);
-      display: none;
+      display: flex;
       align-items: flex-end;
       justify-content: center;
-    }
-
-    .sheet-overlay.is-open {
-      display: flex;
     }
 
     .sheet-dialog {
       width: 100%;
       max-width: 480px;
-      max-height: 90dvh;
+      max-height: 92dvh;
       background: var(--sheet-bg);
       border-top-left-radius: 26px;
       border-top-right-radius: 26px;
       border-top: 1px solid var(--border-strong);
-      padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+      padding: 10px 18px calc(24px + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
       backdrop-filter: blur(26px);
       -webkit-backdrop-filter: blur(26px);
@@ -1108,6 +1107,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       margin-bottom: 14px;
     }
 
@@ -1116,9 +1116,7 @@
       font-weight: 700;
     }
 
-    .form-field {
-      margin-bottom: 12px;
-    }
+    .form-field { margin-bottom: 12px; }
 
     .form-label {
       display: block;
@@ -1130,27 +1128,27 @@
 
     .form-input, .form-select, .form-textarea {
       width: 100%;
-      padding: 10px 12px;
+      padding: 11px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--input-bg);
       color: var(--text-primary);
-      font-size: 14px;
+      font-size: 16px;
     }
 
-    .form-select {
-      background-color: var(--surface-solid);
-    }
-
-    .form-textarea {
-      min-height: 76px;
-      resize: vertical;
-    }
+    .form-select { background-color: var(--surface-solid); }
+    .form-textarea { min-height: 80px; resize: vertical; }
 
     .form-row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+    }
+
+    .form-row-price {
+      display: grid;
+      grid-template-columns: 1fr 92px;
+      gap: 8px;
     }
 
     .photo-preview-grid {
@@ -1179,18 +1177,34 @@
       position: absolute;
       top: 3px;
       right: 3px;
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.8);
       color: #ffffff;
-      font-size: 12px;
+      font-size: 13px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    /* Оформлення: акценти та шпалери */
+    .photo-cover-btn {
+      position: absolute;
+      left: 3px;
+      bottom: 3px;
+      padding: 2px 5px;
+      border-radius: 6px;
+      font-size: 9px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+    }
+
+    .photo-cover-btn.is-cover {
+      background: var(--success);
+      color: #03210b;
+    }
+
     .accent-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -1226,9 +1240,7 @@
       background-position: center;
     }
 
-    .wp-tile.is-active {
-      border-color: var(--accent);
-    }
+    .wp-tile.is-active { border-color: var(--accent); }
 
     .wp-tile span {
       position: absolute;
@@ -1240,12 +1252,10 @@
       font-weight: 600;
       text-align: center;
       color: #ffffff;
-      background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.76));
     }
 
-    .slider-row {
-      margin-bottom: 12px;
-    }
+    .slider-row { margin-bottom: 12px; }
 
     .slider-meta {
       display: flex;
@@ -1255,30 +1265,20 @@
       margin-bottom: 6px;
     }
 
-    .slider-meta strong {
-      color: var(--text-primary);
-    }
+    .slider-meta strong { color: var(--text-primary); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
 
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-    }
-
-    /* Повноекранний Lightbox */
+    /* Lightbox */
     .lightbox-overlay {
       position: fixed;
       inset: 0;
       z-index: 120;
-      background: rgba(0, 0, 0, 0.94);
-      display: none;
+      background: rgba(0, 0, 0, 0.96);
+      display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 20px;
-    }
-
-    .lightbox-overlay.is-open {
-      display: flex;
     }
 
     .lightbox-overlay img {
@@ -1306,8 +1306,8 @@
       position: fixed;
       top: 50%;
       transform: translateY(-50%);
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.16);
       color: #ffffff;
@@ -1333,12 +1333,54 @@
       font-weight: 600;
     }
 
-    /* Toast зверху */
+    /* Модальне підтвердження (заміна window.confirm) */
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: var(--backdrop);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .confirm-box {
+      width: 100%;
+      max-width: 340px;
+      background: var(--sheet-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .confirm-box h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .confirm-box p {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Toast */
     .toast-bar {
       position: fixed;
       top: calc(env(safe-area-inset-top, 10px) + 12px);
       left: 50%;
-      transform: translateX(-50%) translateY(-20px);
+      transform: translateX(-50%) translateY(-16px);
       z-index: 200;
       max-width: 90%;
       padding: 9px 16px;
@@ -1358,7 +1400,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Сповіщення */
     .notif-card {
       padding: 12px;
       border-radius: 14px;
@@ -1380,22 +1421,19 @@
       margin-top: 4px;
     }
 
-    .idea-pulse {
-      animation: ideaPop 0.35s ease;
+    .idea-reveal {
+      animation: ideaPop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     @keyframes ideaPop {
-      0% { transform: scale(0.95); opacity: 0.4; }
-      100% { transform: scale(1); opacity: 1; }
+      0% { transform: scale(0.92) rotate(-1deg); opacity: 0.25; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
     }
   </style>
 </head>
 <body>
-  <!-- Банер несподіваної помилки (прихований за замовчуванням) -->
-  <div id="errorBanner" class="error-banner" role="alert"></div>
-
-  <!-- Екран закритого доступу (прихований за замовчуванням і через клас, і через inline style) -->
-  <div id="accessDenied" class="access-denied hidden" style="display:none;">
+  <!-- Екран закритого доступу (прихований за замовчуванням) -->
+  <div id="access-denied" class="access-denied hidden" style="display:none;">
     <div class="access-icon-box">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -1403,21 +1441,28 @@
       </svg>
     </div>
     <h1 style="font-size:21px; font-weight:700; margin-bottom:8px;">Доступ закрито</h1>
-    <p style="font-size:14px; color:var(--text-secondary); line-height:1.5; max-width:290px;">
-      Цей вішліст приватний і доступний лише для Антона та Ірини.
+    <p style="font-size:14px; color:var(--text-secondary); line-height:1.5; max-width:300px;">
+      Цей вішліст приватний і доступний лише Антону та Ірині. Відкрий його через бота @anton_ira_wishlist_bot у Telegram.
     </p>
+    <div id="denied-user-id" class="access-id-pill hidden" style="display:none;"></div>
   </div>
 
-  <!-- Основна оболонка застосунку -->
-  <div class="viewport-wrap">
+  <!-- Основний контейнер застосунку (прихований до завершення перевірки доступу) -->
+  <div id="app" class="viewport-wrap hidden" style="display:none;">
     <div id="appShell" class="app-shell">
       <div id="wpLayer" class="wp-layer"></div>
-      <div id="wpVeil" class="wp-veil"></div>
+      <div id="wpDim" class="wp-dim"></div>
 
       <!-- ШАПКА -->
       <header class="app-header">
-        <div class="header-row-top">
-          <h1 class="app-title">Наш Вішліст</h1>
+        <div class="header-row">
+          <div class="header-left">
+            <h1 class="app-title">Наш Вішліст</h1>
+            <button id="syncPill" class="sync-pill is-syncing" aria-label="Статус синхронізації">
+              <span class="sync-dot"></span>
+              <span id="syncText">Синхрон…</span>
+            </button>
+          </div>
           <div class="header-icons">
             <button id="btnThemeToggle" class="circle-btn" aria-label="Змінити тему" title="OLED Black / Pure Light">
               <svg id="iconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -1453,19 +1498,6 @@
             </button>
           </div>
         </div>
-        <div class="header-row-sub">
-          <button id="btnViewerSwitch" class="viewer-pill" aria-label="Змінити перегляд">
-            <span id="viewerAvatar" class="viewer-avatar">А</span>
-            <span id="viewerText">Перегляд: Антон</span>
-          </button>
-          <span class="lock-pill">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-            Антиспойлер
-          </span>
-        </div>
       </header>
 
       <!-- ОСНОВНИЙ КОНТЕНТ -->
@@ -1473,7 +1505,7 @@
         <!-- ВКЛАДКА 1: СПИСОК -->
         <section id="tab-list" class="tab-section is-active">
           <div class="segmented" id="ownerTabs">
-            <button class="seg-btn is-active" data-owner="ira">Список Ірини</button>
+            <button class="seg-btn" data-owner="ira">Список Ірини</button>
             <button class="seg-btn" data-owner="anton">Список Антона</button>
           </div>
 
@@ -1485,11 +1517,11 @@
               </svg>
               <input id="searchInput" class="ctrl-input" type="text" placeholder="Пошук бажань..." />
             </div>
-            <select id="priceFilter" class="ctrl-select" aria-label="Фільтр за ціною">
-              <option value="all">Усі ціни</option>
-              <option value="0-1000">До 1 000 ₴</option>
-              <option value="1000-3000">1 000 – 3 000 ₴</option>
-              <option value="3000+">Понад 3 000 ₴</option>
+            <select id="priorityFilter" class="ctrl-select" aria-label="Фільтр за пріоритетом">
+              <option value="all">Усі</option>
+              <option value="must">Хочу дуже</option>
+              <option value="normal">Було б класно</option>
+              <option value="dream">Мрія</option>
             </select>
           </div>
 
@@ -1510,48 +1542,60 @@
                 Список
               </button>
             </div>
-            <select id="sortSelect" class="ctrl-select" style="height:32px;" aria-label="Сортування">
-              <option value="newest">Нові</option>
-              <option value="priceAsc">Спочатку дешевші</option>
-              <option value="priceDesc">Спочатку дорожчі</option>
-              <option value="priority">За пріоритетом</option>
-            </select>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button id="btnOnlyBooked" class="chip-btn hidden" style="height:32px;">Мої броні (0)</button>
+              <select id="sortSelect" class="ctrl-select" style="height:32px;" aria-label="Сортування">
+                <option value="newest">Нові</option>
+                <option value="priceAsc">Дешевші</option>
+                <option value="priceDesc">Дорожчі</option>
+                <option value="priority">Пріоритет</option>
+              </select>
+            </div>
           </div>
 
+          <div id="bookedSummary" class="budget-summary-card hidden"></div>
           <div id="wishContainer" class="wish-grid"></div>
         </section>
 
-        <!-- ВКЛАДКА 2: ІДЕЯ (РАНДОМАЙЗЕР) -->
+        <!-- ВКЛАДКА 2: ІДЕЯ -->
         <section id="tab-idea" class="tab-section">
           <div class="panel-card" style="text-align:center;">
             <div style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-secondary); margin-bottom:6px;">
-              Рандомайзер подарунків
+              Розумний рандомайзер
             </div>
-            <h2 id="ideaPrompt" style="font-size:20px; font-weight:700; margin-bottom:14px;">Чим потішити Ірину?</h2>
+            <h2 id="ideaHeading" style="font-size:20px; font-weight:700; margin-bottom:14px;">Чим потішити?</h2>
 
-            <div class="segmented" id="ideaTargetSeg">
-              <button class="seg-btn is-active" data-target="ira">Для Ірини</button>
-              <button class="seg-btn" data-target="anton">Для Антона</button>
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;" id="ideaBudgetBtns">
-              <button class="btn-secondary btn-sm" style="width:100%;" data-budget="all">Будь-який</button>
-              <button class="btn-secondary btn-sm" style="width:100%;" data-budget="0-1500">До 1 500 ₴</button>
-              <button class="btn-secondary btn-sm" style="width:100%;" data-budget="0-3000">До 3 000 ₴</button>
-              <button class="btn-secondary btn-sm" style="width:100%;" data-budget="3000+">Понад 3 000 ₴</button>
+            <div class="chips-bar" id="ideaBudgetChips" style="justify-content:center; flex-wrap:wrap; overflow:visible;">
+              <button class="chip-btn is-active" data-budget="all">Будь-який</button>
+              <button class="chip-btn" data-budget="500">До 500 ₴</button>
+              <button class="chip-btn" data-budget="1500">До 1 500 ₴</button>
+              <button class="chip-btn" data-budget="4000">До 4 000 ₴</button>
+              <button class="chip-btn" data-budget="10000">До 10 000 ₴</button>
             </div>
 
-            <button id="btnDrawIdea" class="btn-primary">Підкинути ідею</button>
+            <div class="form-field" style="text-align:left; margin-top:8px;">
+              <label class="form-label" for="ideaCategory">Категорія</label>
+              <select id="ideaCategory" class="form-select"></select>
+            </div>
+
+            <div class="toggle-row" style="text-align:left; padding:6px 0 14px;">
+              <div>
+                <div style="font-size:13.5px; font-weight:600;">Лише вільні</div>
+                <div class="wish-cat">Не показувати вже заброньовані</div>
+              </div>
+              <button id="ideaOnlyFree" class="switch is-on" aria-label="Лише вільні"></button>
+            </div>
+
+            <button id="btnDrawIdea" class="btn-primary">Підібрати ідею</button>
           </div>
           <div id="ideaResult"></div>
         </section>
 
         <!-- ВКЛАДКА 3: АРХІВ -->
         <section id="tab-archive" class="tab-section">
-          <div class="segmented cols-3" id="archiveFilterSeg">
-            <button class="seg-btn is-active" data-filter="all">Усі</button>
-            <button class="seg-btn" data-filter="ira">Для Ірини</button>
-            <button class="seg-btn" data-filter="anton">Для Антона</button>
+          <div class="segmented" id="archiveTabs">
+            <button class="seg-btn is-active" data-owner="ira">Архів Ірини</button>
+            <button class="seg-btn" data-owner="anton">Архів Антона</button>
           </div>
           <div id="archiveContainer" class="wish-list"></div>
         </section>
@@ -1559,46 +1603,42 @@
         <!-- ВКЛАДКА 4: ПРОФІЛЬ -->
         <section id="tab-profile" class="tab-section">
           <div class="panel-card">
-            <div class="panel-title">
-              <span>Розміри Ірини</span>
-              <span style="text-transform:none; font-weight:500;">автозбереження</span>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div id="profileAvatar" style="width:46px; height:46px; border-radius:50%; background:var(--accent); color:var(--accent-fg); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center;">А</div>
+              <div>
+                <div id="profileGreeting" style="font-size:18px; font-weight:700;">Вітаємо!</div>
+                <div class="wish-cat">Приватний вішліст Антона та Ірини</div>
+              </div>
             </div>
-            <div id="sizesIra"></div>
+            <div id="profileStats" class="stats-grid"></div>
+            <div id="profileBookedStat" class="note-box success" style="margin-top:10px;"></div>
           </div>
 
           <div class="panel-card">
             <div class="panel-title">
-              <span>Розміри Антона</span>
-              <span style="text-transform:none; font-weight:500;">автозбереження</span>
+              <span>Шпаргалка розмірів та смаків</span>
             </div>
-            <div id="sizesAnton"></div>
+            <div class="segmented" id="sizeTabs">
+              <button class="seg-btn is-active" data-side="partner"></button>
+              <button class="seg-btn" data-side="self">Мої розміри</button>
+            </div>
+            <div id="sizesContainer"></div>
           </div>
 
           <div class="panel-card">
             <div class="panel-title">
               <span>Важливі дати</span>
-              <button id="btnAddDate" class="btn-secondary btn-sm" style="height:28px; font-size:11.5px;">+ Додати</button>
+              <button id="btnAddDate" class="btn-secondary btn-sm" style="height:28px; font-size:12px;">+ Додати</button>
             </div>
             <div id="datesContainer"></div>
           </div>
 
           <div class="panel-card">
-            <div class="panel-title">Резервна копія / Перенесення даних</div>
-            <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:12px;">
-              Дані зберігаються локально на телефоні. Ви можете скопіювати код або експортувати файл JSON, щоб перенести список на інший пристрій.
-            </p>
-            <div class="form-row-2" style="margin-bottom:8px;">
-              <button id="btnExportJson" class="btn-secondary btn-sm" style="width:100%;">Експорт JSON</button>
-              <label class="btn-secondary btn-sm" style="width:100%; cursor:pointer;">
-                Імпорт JSON
-                <input id="importJsonInput" type="file" accept="application/json" style="display:none;" />
-              </label>
+            <div class="panel-title">Налаштування та копія</div>
+            <div class="actions-stack" style="margin-top:0;">
+              <button id="btnProfileAppearance" class="btn-secondary">Налаштування фону і теми</button>
+              <button id="btnExportJson" class="btn-secondary">Завантажити резервну копію (JSON)</button>
             </div>
-            <div class="form-row-2" style="margin-bottom:10px;">
-              <button id="btnCopyShare" class="btn-secondary btn-sm" style="width:100%;">Копіювати код</button>
-              <button id="btnPasteShare" class="btn-secondary btn-sm" style="width:100%;">Вставити код</button>
-            </div>
-            <button id="btnResetDemo" class="btn-danger btn-sm" style="width:100%;">Скинути демо-дані</button>
           </div>
         </section>
       </main>
@@ -1645,7 +1685,7 @@
   </div>
 
   <!-- ШТОРКА (BOTTOM SHEET) -->
-  <div id="sheetOverlay" class="sheet-overlay" role="dialog" aria-modal="true">
+  <div id="sheetOverlay" class="sheet-overlay hidden" style="display:none;" role="dialog" aria-modal="true">
     <div class="sheet-dialog">
       <div class="sheet-handle"></div>
       <div id="sheetContent"></div>
@@ -1653,7 +1693,7 @@
   </div>
 
   <!-- LIGHTBOX -->
-  <div id="lightboxOverlay" class="lightbox-overlay" role="dialog" aria-modal="true">
+  <div id="lightboxOverlay" class="lightbox-overlay hidden" style="display:none;" role="dialog" aria-modal="true">
     <button id="lbClose" class="lb-close" aria-label="Закрити">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
     </button>
@@ -1663,199 +1703,142 @@
     <div id="lbCounter" class="lb-counter">1 / 1</div>
   </div>
 
+  <!-- КАСТОМНЕ ПІДТВЕРДЖЕННЯ (ЗАМІНА window.confirm) -->
+  <div id="confirmOverlay" class="confirm-overlay hidden" style="display:none;" role="dialog" aria-modal="true">
+    <div class="confirm-box">
+      <h3 id="confirmTitle">Підтвердження</h3>
+      <p id="confirmMessage">Ви впевнені?</p>
+      <div class="confirm-actions">
+        <button id="confirmCancel" class="btn-secondary btn-sm" style="width:100%; height:42px;">Скасувати</button>
+        <button id="confirmOk" class="btn-danger btn-sm" style="width:100%; height:42px;">Підтвердити</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toastBar" class="toast-bar" role="status"></div>
 
   <script>
     /* =====================================================================
-       КОНФІГУРАЦІЯ ПРИВАТНОГО ДОСТУПУ
+       КОНФІГУРАЦІЯ ПРИВАТНОГО ДОСТУПУ ТА FIREBASE
        ===================================================================== */
     const APP_CONFIG = {
-      demoMode: true,
-      allowedTelegramIds: [], // приклад: [123456789, 987654321]
-      ownerMap: {}            // приклад: { 123456789: 'anton', 987654321: 'ira' }
+      demoMode: false,
+      allowedTelegramIds: [733948249, 644384089],
+      ownerMap: {
+        733948249: 'anton',
+        644384089: 'ira'
+      },
+      ownerMeta: {
+        anton: { key: 'anton', name: 'Антон', genitive: 'Антона', dative: 'Антону', accusative: 'Антона', letter: 'А' },
+        ira:   { key: 'ira',   name: 'Ірина', genitive: 'Ірини',  dative: 'Ірині',  accusative: 'Ірину',  letter: 'І' }
+      },
+      botUsername: 'anton_ira_wishlist_bot',
+      firebaseConfig: {
+        apiKey: "AIzaSyDXSTn-LYkhR0TnT1lsVG51YzQRlBFqtF8",
+        authDomain: "anton-ira-wishlist.firebaseapp.com",
+        projectId: "anton-ira-wishlist",
+        storageBucket: "anton-ira-wishlist.firebasestorage.app",
+        messagingSenderId: "649740858323",
+        appId: "1:649740858323:web:d8b8e8f7723dd26abef526"
+      }
     };
 
-    const STORAGE_KEY = 'nash_wishlist_anton_iryna_v4';
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const CACHE_KEY = 'nash_wishlist_cache_v5';
+    const ALERTED_KEY = 'nash_wishlist_alerted_v5';
+    const LAST_OWNER_KEY = 'nash_wishlist_last_owner_v5';
 
-    /* Безпечні відмінки українською мовою */
-    const NAMES = { anton: 'Антон', ira: 'Ірина' };
-    const GENITIVE = { anton: 'Антона', ira: 'Ірини' };
-    const DATIVE = { anton: 'Антону', ira: 'Ірині' };
-    const ACCUSATIVE = { anton: 'Антона', ira: 'Ірину' };
-
-    const CATEGORIES = ['Усі', 'Хочу дуже', 'Затишок', 'Одяг', 'Техніка', 'Книги', 'Краса', 'Емоції'];
+    const CATEGORIES = ['Усі', 'Одяг', 'Взуття', 'Техніка', 'Затишок', 'Книги', 'Косметика', 'Парфуми', 'Враження', 'Інше'];
+    const PRIORITY_LABEL = { must: 'Хочу дуже', normal: 'Було б класно', dream: 'Мрія' };
+    const PRIORITY_RANK = { must: 3, normal: 2, dream: 1 };
+    const CURRENCY_SYMBOL = { UAH: '₴', USD: '$', EUR: '€' };
+    const CURRENCY_TO_UAH = { UAH: 1, USD: 41.5, EUR: 44.5 };
 
     const ACCENTS = [
-      { id: 'mono', name: 'Мінімал', dark: '#f5f5f7', darkFg: '#09090b', light: '#1d1d1f', lightFg: '#ffffff' },
-      { id: 'rose', name: 'Рожевий', dark: '#ff7eb6', darkFg: '#1f0812', light: '#e14b8a', lightFg: '#ffffff' },
-      { id: 'sage', name: 'Шавлія', dark: '#7cb58c', darkFg: '#081c0f', light: '#3f7d52', lightFg: '#ffffff' },
-      { id: 'lavender', name: 'Лаванда', dark: '#b59cff', darkFg: '#120a24', light: '#6c4fd6', lightFg: '#ffffff' },
-      { id: 'amber', name: 'Бурштин', dark: '#ffb340', darkFg: '#1f1200', light: '#d97706', lightFg: '#ffffff' },
-      { id: 'sky', name: 'Небесний', dark: '#5ac8fa', darkFg: '#031a24', light: '#007aff', lightFg: '#ffffff' }
+      { id: 'mono',     name: 'Монохром',   dark: '#f5f5f7', darkFg: '#09090b', light: '#1d1d1f', lightFg: '#ffffff' },
+      { id: 'rose',     name: 'Рожевий',    dark: '#ff7eb6', darkFg: '#1f0812', light: '#e14b8a', lightFg: '#ffffff' },
+      { id: 'indigo',   name: 'Індиго',     dark: '#8e8dff', darkFg: '#0c0b24', light: '#5856d6', lightFg: '#ffffff' },
+      { id: 'emerald',  name: 'Смарагдовий',dark: '#34d399', darkFg: '#042117', light: '#059669', lightFg: '#ffffff' },
+      { id: 'amber',    name: 'Бурштиновий',dark: '#ffb340', darkFg: '#1f1200', light: '#d97706', lightFg: '#ffffff' },
+      { id: 'sky',      name: 'Небесний',   dark: '#5ac8fa', darkFg: '#031a24', light: '#007aff', lightFg: '#ffffff' }
     ];
 
     const WALLPAPERS = [
-      { id: 'clean', name: 'Чистий фон', css: 'none' },
-      { id: 'velvet', name: 'Опівнічний оксамит', css: 'radial-gradient(at 18% 15%, #3b1d7a 0%, transparent 55%), radial-gradient(at 85% 30%, #1d2671 0%, transparent 55%), radial-gradient(at 50% 90%, #0d1324 0%, #070510 100%)' },
-      { id: 'roseMist', name: 'Рожевий туман', css: 'linear-gradient(155deg, #f3e7e9 0%, #e3eeff 52%, #f5d0dc 100%)' },
-      { id: 'aurora', name: 'Північне сяйво', css: 'radial-gradient(at 20% 20%, #0f766e 0%, transparent 55%), radial-gradient(at 80% 70%, #1e3a8a 0%, transparent 55%), linear-gradient(180deg, #062121 0%, #030a14 100%)' },
-      { id: 'sand', name: 'Теплий пісок', css: 'linear-gradient(155deg, #f3e4d0 0%, #e5cba9 50%, #d4b08a 100%)' },
-      { id: 'graphite', name: 'Графітова хвиля', css: 'linear-gradient(160deg, #27272a 0%, #18181b 52%, #09090b 100%)' },
-      { id: 'softLav', name: 'М\'яка лаванда', css: 'linear-gradient(155deg, #ece9f7 0%, #ddd6f3 52%, #faaca8 100%)' },
-      { id: 'emerald', name: 'Смарагдова тінь', css: 'radial-gradient(at 80% 15%, #065f46 0%, transparent 55%), linear-gradient(180deg, #052e16 0%, #020f08 100%)' }
+      { id: 'clean',    name: 'Чистий фон',        css: 'none' },
+      { id: 'velvet',   name: 'Опівнічний оксамит',css: 'radial-gradient(at 18% 15%, #3b1d7a 0%, transparent 55%), radial-gradient(at 85% 30%, #1d2671 0%, transparent 55%), radial-gradient(at 50% 90%, #0d1324 0%, #070510 100%)' },
+      { id: 'roseMist', name: 'Рожевий туман',     css: 'linear-gradient(155deg, #f3e7e9 0%, #e3eeff 52%, #f5d0dc 100%)' },
+      { id: 'aurora',   name: 'Північне сяйво',    css: 'radial-gradient(at 20% 20%, #0f766e 0%, transparent 55%), radial-gradient(at 80% 70%, #1e3a8a 0%, transparent 55%), linear-gradient(180deg, #062121 0%, #030a14 100%)' },
+      { id: 'sand',     name: 'Теплий пісок',      css: 'linear-gradient(155deg, #f3e4d0 0%, #e5cba9 50%, #d4b08a 100%)' },
+      { id: 'graphite', name: 'Графіт',            css: 'linear-gradient(160deg, #27272a 0%, #18181b 52%, #09090b 100%)' },
+      { id: 'softLav',  name: 'М\'яка лаванда',    css: 'linear-gradient(155deg, #ece9f7 0%, #ddd6f3 52%, #faaca8 100%)' },
+      { id: 'emerald',  name: 'Смарагдова тінь',   css: 'radial-gradient(at 80% 15%, #065f46 0%, transparent 55%), linear-gradient(180deg, #052e16 0%, #020f08 100%)' }
     ];
 
-    /* =====================================================================
-       ВБУДОВАНІ СТУДІЙНІ SVG-ІЛЮСТРАЦІЇ (100% ОФЛАЙН, БЕЗ ЗОВНІШНІХ URL)
-       ===================================================================== */
-    function makeSvg(bg1, bg2, body) {
-      const s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">' +
-        '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">' +
-        '<stop offset="0%" stop-color="' + bg1 + '"/><stop offset="100%" stop-color="' + bg2 + '"/>' +
-        '</linearGradient></defs>' +
-        '<rect width="600" height="450" fill="url(#bg)"/>' +
-        '<ellipse cx="300" cy="358" rx="132" ry="18" fill="#000000" opacity="0.14"/>' +
-        body + '</svg>';
-      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(s);
-    }
+    const SIZE_FIELDS = [
+      { key: 'clothes',  label: 'Одяг',                  placeholder: 'S / M / L' },
+      { key: 'shoes',    label: 'Взуття',                placeholder: '38 / 43' },
+      { key: 'ring',     label: 'Каблучка',              placeholder: '16.5 мм' },
+      { key: 'wrist',    label: 'Браслет / зап\'ястя',   placeholder: '15.5 см' },
+      { key: 'height',   label: 'Зріст',                 placeholder: '170 см' },
+      { key: 'brands',   label: 'Улюблені бренди',       placeholder: 'Zara, COS, Apple...' },
+      { key: 'colors',   label: 'Улюблені кольори',      placeholder: 'Чорний, молочний...' },
+      { key: 'flowers',  label: 'Квіти / смаколики',     placeholder: 'Півонії, матча...' },
+      { key: 'dislikes', label: 'Що НЕ дарувати',        placeholder: 'Статуетки, парфуми...' }
+    ];
 
-    const ART = {
-      vase1: makeSvg('#f4ede4', '#d8c8b6', '<path d="M268 118 L332 118 L325 168 C366 198 374 282 340 344 L260 344 C226 282 234 198 275 168 Z" fill="#faf7f2"/><ellipse cx="300" cy="118" rx="32" ry="7" fill="#dfd5c8"/><path d="M288 118 C280 82 252 68 240 56" stroke="#8a7459" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M312 118 C320 84 346 66 360 52" stroke="#8a7459" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="240" cy="54" rx="16" ry="7" transform="rotate(-28 240 54)" fill="#c9b496"/><ellipse cx="360" cy="50" rx="16" ry="7" transform="rotate(26 360 50)" fill="#c9b496"/>'),
-      vase2: makeSvg('#e8e4de', '#c7bfb5', '<ellipse cx="300" cy="322" rx="84" ry="22" fill="#e2dcd3"/><path d="M250 146 L350 146 L338 332 L262 332 Z" fill="#fbf9f5"/><ellipse cx="300" cy="146" rx="50" ry="12" fill="#e6dfd5"/>'),
-      blanket1: makeSvg('#f5f1eb', '#dad2c6', '<rect x="160" y="178" width="280" height="68" rx="26" fill="#fffaf2"/><rect x="150" y="232" width="300" height="58" rx="24" fill="#f2ebe0"/><rect x="168" y="278" width="264" height="58" rx="22" fill="#e7ded0"/>'),
-      blanket2: makeSvg('#ede9e1', '#cfc7ba', '<rect x="180" y="140" width="240" height="200" rx="24" fill="#faf6ef"/><line x1="220" y1="140" x2="220" y2="340" stroke="#dfd7cb" stroke-width="3"/><line x1="300" y1="140" x2="300" y2="340" stroke="#dfd7cb" stroke-width="3"/><line x1="380" y1="140" x2="380" y2="340" stroke="#dfd7cb" stroke-width="3"/>'),
-      coffeeSet: makeSvg('#f0e8df', '#cbb8a5', '<rect x="200" y="200" width="90" height="102" rx="18" fill="#faf6f0"/><path d="M290 220 C320 220 320 278 290 278" fill="none" stroke="#faf6f0" stroke-width="14" stroke-linecap="round"/><rect x="330" y="220" width="84" height="82" rx="16" fill="#efe6da"/><ellipse cx="245" cy="200" rx="45" ry="9" fill="#5c3d2e"/>'),
-      artbook: makeSvg('#e8e3dc', '#c3b6a6', '<rect x="195" y="108" width="210" height="240" rx="12" fill="#2e2926"/><rect x="212" y="108" width="188" height="240" rx="8" fill="#463d38"/><rect x="242" y="156" width="128" height="16" rx="4" fill="#e8ddd0" opacity="0.9"/><rect x="264" y="186" width="84" height="8" rx="4" fill="#e8ddd0" opacity="0.6"/>'),
-      lamp: makeSvg('#2a241e', '#14110e', '<ellipse cx="300" cy="220" rx="145" ry="110" fill="#ffbe6b" opacity="0.2"/><path d="M198 205 C198 130 402 130 402 205 Z" fill="#ffe6ba"/><rect x="292" y="205" width="16" height="122" rx="6" fill="#52463b"/><ellipse cx="300" cy="332" rx="68" ry="14" fill="#3a3129"/>'),
-      cardholder: makeSvg('#26262a', '#111113', '<rect x="180" y="148" width="240" height="160" rx="18" fill="#3b2f2a"/><rect x="180" y="190" width="240" height="22" fill="#29201c"/><rect x="180" y="232" width="240" height="22" fill="#29201c"/><line x1="196" y1="164" x2="404" y2="164" stroke="#8a7468" stroke-width="2" stroke-dasharray="6 6"/>'),
-      wristRest: makeSvg('#e8dfd5', '#c8b49f', '<rect x="115" y="190" width="370" height="82" rx="18" fill="#5c3d28"/><rect x="125" y="198" width="350" height="32" rx="10" fill="#754f34"/><rect x="135" y="276" width="330" height="24" rx="10" fill="#3d281a" opacity="0.6"/>'),
-      cinemaBook: makeSvg('#1f242d', '#0e1116', '<rect x="195" y="108" width="210" height="240" rx="12" fill="#2c3340"/><rect x="212" y="108" width="188" height="240" rx="8" fill="#3d4657"/><circle cx="306" cy="212" r="46" fill="none" stroke="#e2e8f0" stroke-width="6"/><circle cx="306" cy="212" r="14" fill="#e2e8f0"/>'),
-      organizer: makeSvg('#dfe3e8', '#bcc4ce', '<rect x="155" y="190" width="290" height="128" rx="18" fill="#27272a"/><rect x="175" y="160" width="110" height="90" rx="12" fill="#3f3f46"/><rect x="302" y="178" width="122" height="72" rx="12" fill="#52525b"/>')
-    };
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    let db = null;
+    let currentUser = null;
+    let partnerUser = null;
+    let syncErrorMessage = '';
 
-    /* =====================================================================
-       СТАН ТА БЕЗПЕЧНЕ СХОВИЩЕ
-       ===================================================================== */
-    function defaultAppearance(theme, wp, accent) {
-      return { theme: theme, wallpaper: wp, accent: accent, customPhoto: '', blur: 0, veil: 28, glass: true };
-    }
-
-    function createDefaultState() {
-      const now = Date.now();
+    function defaultProfile(key) {
       return {
-        viewer: 'anton',
-        activeOwner: 'ira',
+        name: APP_CONFIG.ownerMeta[key].name,
+        sizes: { clothes: '', shoes: '', ring: '', wrist: '', height: '', brands: '', colors: '', dislikes: '', flowers: '' },
+        theme: 'dark',
+        accent: key === 'ira' ? 'rose' : 'mono',
         viewMode: 'grid',
-        appearance: {
-          ira: defaultAppearance('light', 'roseMist', 'rose'),
-          anton: defaultAppearance('dark', 'velvet', 'mono')
-        },
-        wishes: [
-          {
-            id: 'w_i1', owner: 'ira', title: 'Керамічна ваза мінімалістична', price: 1250,
-            category: 'Затишок', priority: 'high', url: '', note: 'Матова молочна фактура для сухоцвітів.',
-            photos: [ART.vase1, ART.vase2], reservedBy: 'anton', purchasedBy: null, createdAt: now - 1000
-          },
-          {
-            id: 'w_i2', owner: 'ira', title: 'Лляний плед молочного кольору', price: 2400,
-            category: 'Затишок', priority: 'normal', url: '', note: 'Натуральний льон, м\'який та дихаючий.',
-            photos: [ART.blanket1, ART.blanket2], reservedBy: null, purchasedBy: null, createdAt: now - 2000
-          },
-          {
-            id: 'w_i3', owner: 'ira', title: 'Керамічний набір для кави ручної роботи', price: 1650,
-            category: 'Затишок', priority: 'high', url: '', note: 'Дві чашки у теплих природних відтінках.',
-            photos: [ART.coffeeSet], reservedBy: null, purchasedBy: null, createdAt: now - 3000
-          },
-          {
-            id: 'w_i4', owner: 'ira', title: 'Артбук із мінімалістичної фотографії', price: 1100,
-            category: 'Книги', priority: 'later', url: '', note: 'Тверда обкладинка для кавового столика.',
-            photos: [ART.artbook], reservedBy: null, purchasedBy: null, createdAt: now - 4000
-          },
-          {
-            id: 'w_i5', owner: 'ira', title: 'Мінімалістична настільна лампа', price: 2900,
-            category: 'Затишок', priority: 'normal', url: '', note: 'Тепле розсіяне світло на приліжкову тумбу.',
-            photos: [ART.lamp], reservedBy: null, purchasedBy: null, createdAt: now - 5000
-          },
-          {
-            id: 'w_a1', owner: 'anton', title: 'Шкіряний картхолдер', price: 1350,
-            category: 'Одяг', priority: 'high', url: '', note: 'Тонкий, темно-коричнева або чорна шкіра.',
-            photos: [ART.cardholder], reservedBy: null, purchasedBy: null, createdAt: now - 6000
-          },
-          {
-            id: 'w_a2', owner: 'anton', title: 'Підставка з горіха для клавіатури', price: 1800,
-            category: 'Техніка', priority: 'normal', url: '', note: 'Натуральне дерево під компактну клавіатуру.',
-            photos: [ART.wristRest], reservedBy: null, purchasedBy: null, createdAt: now - 7000
-          },
-          {
-            id: 'w_a3', owner: 'anton', title: 'Книга з історії кіно та архітектури', price: 950,
-            category: 'Книги', priority: 'later', url: '', note: 'Подарункове видання з ілюстраціями.',
-            photos: [ART.cinemaBook], reservedBy: null, purchasedBy: null, createdAt: now - 8000
-          },
-          {
-            id: 'w_a4', owner: 'anton', title: 'Настільний міні-органайзер', price: 1150,
-            category: 'Затишок', priority: 'normal', url: '', note: 'Чорний матовий метал або темне дерево.',
-            photos: [ART.organizer], reservedBy: null, purchasedBy: null, createdAt: now - 9000
-          }
-        ],
-        archive: [],
-        sizes: {
-          ira: { clothes: 'S / M', shoes: '38', wrist: '15.5 см', colors: 'Молочний, бежевий, пудра', note: 'Любить натуральні тканини' },
-          anton: { clothes: 'L', shoes: '43', wrist: '18 см', colors: 'Чорний, графіт, темно-синій', note: 'Мінімалізм без великих лого' }
-        },
-        dates: [
-          { id: 'd1', title: 'Новий рік', day: 31, month: 12 },
-          { id: 'd2', title: 'День закоханих', day: 14, month: 2 },
-          { id: 'd3', title: 'День народження Антона', day: 21, month: 3 }
-        ],
-        notifications: [
-          { id: 'n1', recipient: 'anton', text: 'Ти таємно забронював «Керамічна ваза мінімалістична» для Ірини.', time: 'Сьогодні', warn: false, read: false }
-        ]
+        wallpaper: { preset: 'clean', customDataUrl: '', blur: 0, dim: 25, glass: true },
+        updatedAt: 0
       };
     }
 
-    let memoryFallback = null;
-    function loadState() {
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createDefaultState();
-        const parsed = JSON.parse(raw);
-        return Object.assign(createDefaultState(), parsed);
-      } catch (e) {
-        return memoryFallback || createDefaultState();
-      }
-    }
+    const data = {
+      wishes: [],
+      bookings: {},     // keyed by wishId; СТРОГО тільки бронювання currentUser!
+      profiles: { anton: defaultProfile('anton'), ira: defaultProfile('ira') },
+      dates: [],
+      notifications: []
+    };
 
-    function saveState() {
-      memoryFallback = state;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        /* Ігноруємо помилку квоти сховища */
-      }
-    }
-
-    let state = loadState();
     const ui = {
       tab: 'list',
+      activeOwner: 'ira',
+      archiveOwner: 'ira',
+      sizeSide: 'partner',
       category: 'Усі',
+      priority: 'all',
       search: '',
-      priceRange: 'all',
       sort: 'newest',
-      ideaTarget: 'ira',
+      onlyBooked: false,
       ideaBudget: 'all',
-      archiveFilter: 'all',
+      ideaCategory: 'Усі',
+      ideaOnlyFree: true,
       cardSlides: {},
       lbPhotos: [],
       lbIndex: 0
     };
 
+    let alertedSet = new Set();
+    let wishesLoadedFromServer = false;
+    let bookingsLoadedFromServer = false;
+
     /* =====================================================================
        УТИЛІТИ
        ===================================================================== */
-    function escapeHtml(str) {
-      return String(str == null ? '' : str)
+    function escapeHtml(v) {
+      return String(v == null ? '' : v)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1863,16 +1846,60 @@
         .replace(/'/g, '&#39;');
     }
 
-    function formatPrice(val) {
-      const n = Number(val) || 0;
-      if (n <= 0) return 'Без ціни';
-      return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₴';
+    function genId(prefix) {
+      return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     }
 
-    function haptic(type) {
+    function formatMoney(price, currency) {
+      const n = Number(price);
+      if (!n || n <= 0) return 'Без ціни';
+      const sym = CURRENCY_SYMBOL[currency || 'UAH'] || '₴';
+      return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + sym;
+    }
+
+    function toUAH(price, currency) {
+      const n = Number(price) || 0;
+      const rate = CURRENCY_TO_UAH[currency || 'UAH'] || 1;
+      return Math.round(n * rate);
+    }
+
+    function extractDomain(url) {
       try {
-        if (tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred) {
-          tg.HapticFeedback.impactOccurred(type || 'light');
+        const u = new URL(url);
+        return u.hostname.replace(/^www\./, '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function isSafeUrl(url) {
+      if (!url) return false;
+      try {
+        const u = new URL(url);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function openExternalLink(url) {
+      if (!isSafeUrl(url)) return;
+      try {
+        if (tg && typeof tg.openLink === 'function') {
+          tg.openLink(url);
+          return;
+        }
+      } catch (e) {}
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function haptic(kind) {
+      try {
+        if (!tg || !tg.HapticFeedback) return;
+        if (kind === 'success' && tg.HapticFeedback.notificationOccurred) {
+          tg.HapticFeedback.notificationOccurred('success');
+        } else if (tg.HapticFeedback.impactOccurred) {
+          tg.HapticFeedback.impactOccurred('light');
         }
       } catch (e) {}
     }
@@ -1882,57 +1909,96 @@
       if (!el) return;
       el.textContent = msg;
       el.classList.add('is-open');
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(function () {
-        el.classList.remove('is-open');
-      }, 2200);
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () { el.classList.remove('is-open'); }, 2400);
     }
 
-    function showErrorBanner(msg) {
-      const el = document.getElementById('errorBanner');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.add('is-open');
-    }
+    function showConfirm(title, message, okLabel, isDanger) {
+      return new Promise(function (resolve) {
+        const ov = document.getElementById('confirmOverlay');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        const okBtn = document.getElementById('confirmOk');
+        const cancelBtn = document.getElementById('confirmCancel');
+        okBtn.textContent = okLabel || 'Підтвердити';
+        okBtn.className = (isDanger ? 'btn-danger' : 'btn-primary') + ' btn-sm';
+        okBtn.style.width = '100%';
+        okBtn.style.height = '42px';
 
-    function getPartner() {
-      return state.viewer === 'anton' ? 'ira' : 'anton';
-    }
-
-    function getActiveAp() {
-      return state.appearance[state.viewer] || state.appearance.anton;
-    }
-
-    function addNotification(recipient, text, warn) {
-      const t = new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
-      state.notifications.unshift({
-        id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        recipient: recipient,
-        text: text,
-        time: 'Сьогодні, ' + t,
-        warn: Boolean(warn),
-        read: false
+        const cleanup = function (res) {
+          ov.classList.add('hidden');
+          ov.style.display = 'none';
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          resolve(res);
+        };
+        const onOk = function () { cleanup(true); };
+        const onCancel = function () { cleanup(false); };
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        ov.classList.remove('hidden');
+        ov.style.display = 'flex';
       });
-      saveState();
-      renderHeader();
     }
 
-    function compressPhoto(file) {
+    function setSyncStatus(status, errMsg) {
+      const pill = document.getElementById('syncPill');
+      const txt = document.getElementById('syncText');
+      if (!pill || !txt) return;
+      pill.classList.remove('is-online', 'is-syncing', 'is-offline');
+      if (status === 'online') {
+        pill.classList.add('is-online');
+        txt.textContent = 'Онлайн';
+        syncErrorMessage = '';
+      } else if (status === 'offline') {
+        pill.classList.add('is-offline');
+        txt.textContent = 'Офлайн';
+        syncErrorMessage = errMsg || 'Немає зв\'язку з базою Firestore.';
+      } else {
+        pill.classList.add('is-syncing');
+        txt.textContent = 'Синхрон…';
+      }
+    }
+
+    function formatShortDate(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      const months = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+      return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+    }
+
+    function approxBytes(str) {
+      return new Blob([str]).size;
+    }
+
+    /* Розумне стиснення фото через HTML5 <canvas> */
+    function compressImageToLimit(file, maxWidth, startQuality, maxBytes) {
       return new Promise(function (resolve, reject) {
         const reader = new FileReader();
-        reader.onerror = reject;
+        reader.onerror = function () { reject(new Error('Не вдалося прочитати файл')); };
         reader.onload = function (ev) {
           const img = new Image();
-          img.onerror = reject;
+          img.onerror = function () { reject(new Error('Не вдалося завантажити зображення')); };
           img.onload = function () {
-            const max = 720;
-            const scale = Math.min(1, max / Math.max(img.width, img.height));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.72));
+            let width = maxWidth;
+            let quality = startQuality;
+            let result = '';
+            for (let attempt = 0; attempt < 8; attempt++) {
+              const scale = Math.min(1, width / Math.max(img.width, img.height));
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              result = canvas.toDataURL('image/jpeg', quality);
+              if (approxBytes(result) <= maxBytes) break;
+              if (quality > 0.42) {
+                quality -= 0.1;
+              } else {
+                width = Math.round(width * 0.8);
+              }
+            }
+            resolve(result);
           };
           img.src = ev.target.result;
         };
@@ -1940,27 +2006,237 @@
       });
     }
 
-    function matchesPrice(price, range) {
-      const p = Number(price) || 0;
-      if (range === '0-1000') return p <= 1000;
-      if (range === '0-1500') return p <= 1500;
-      if (range === '0-3000') return p <= 3000;
-      if (range === '1000-3000') return p >= 1000 && p <= 3000;
-      if (range === '3000+') return p >= 3000;
-      return true;
+    function fitPhotosToDocLimit(photos) {
+      const MAX_TOTAL = 720 * 1024;
+      let total = JSON.stringify(photos).length;
+      if (total <= MAX_TOTAL) return true;
+      return false;
     }
 
     /* =====================================================================
-       ОФОРМЛЕННЯ ТА ТЕМА
+       ЛОКАЛЬНИЙ КЕШ (ШВИДКИЙ СТАРТ)
+       ===================================================================== */
+    function saveCache() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          wishes: data.wishes,
+          bookings: data.bookings,
+          profiles: data.profiles,
+          dates: data.dates,
+          notifications: data.notifications
+        }));
+      } catch (e) {}
+    }
+
+    function loadCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.wishes)) data.wishes = parsed.wishes;
+        if (parsed.bookings && typeof parsed.bookings === 'object') data.bookings = parsed.bookings;
+        if (parsed.profiles && typeof parsed.profiles === 'object') {
+          if (parsed.profiles.anton) data.profiles.anton = Object.assign(defaultProfile('anton'), parsed.profiles.anton);
+          if (parsed.profiles.ira) data.profiles.ira = Object.assign(defaultProfile('ira'), parsed.profiles.ira);
+        }
+        if (Array.isArray(parsed.dates)) data.dates = parsed.dates;
+        if (Array.isArray(parsed.notifications)) data.notifications = parsed.notifications;
+      } catch (e) {}
+
+      try {
+        const rawAlert = localStorage.getItem(ALERTED_KEY);
+        if (rawAlert) alertedSet = new Set(JSON.parse(rawAlert));
+      } catch (e) {}
+    }
+
+    function markAlerted(key) {
+      alertedSet.add(key);
+      try { localStorage.setItem(ALERTED_KEY, JSON.stringify(Array.from(alertedSet))); } catch (e) {}
+    }
+
+    /* =====================================================================
+       FIREBASE FIRESTORE (REAL-TIME SYNC)
+       ===================================================================== */
+    function getMyProfile() {
+      return data.profiles[currentUser] || defaultProfile(currentUser);
+    }
+
+    function saveMyProfilePatch(patch) {
+      const p = getMyProfile();
+      Object.assign(p, patch, { updatedAt: Date.now() });
+      data.profiles[currentUser] = p;
+      saveCache();
+      if (!db) return;
+      setSyncStatus('syncing');
+      db.collection('profiles').doc(currentUser).set(p, { merge: true })
+        .then(function () { setSyncStatus('online'); })
+        .catch(function (err) { setSyncStatus('offline', err.message); });
+    }
+
+    function initFirebase() {
+      if (typeof firebase === 'undefined' || !firebase.initializeApp) {
+        setSyncStatus('offline', 'Firebase SDK не завантажився.');
+        return;
+      }
+      try {
+        if (!firebase.apps || !firebase.apps.length) {
+          firebase.initializeApp(APP_CONFIG.firebaseConfig);
+        }
+        db = firebase.firestore();
+        subscribeAll();
+      } catch (err) {
+        setSyncStatus('offline', 'Помилка ініціалізації Firebase: ' + err.message);
+      }
+    }
+
+    function handleFirestoreError(err) {
+      console.error(err);
+      const code = err && err.code ? err.code : '';
+      let msg = err && err.message ? err.message : 'Помилка синхронізації';
+      if (code === 'permission-denied') {
+        msg = 'Доступ до бази Firestore заборонено правилами безпеки (permission-denied). Перевірте вкладку Rules у Firebase.';
+      }
+      setSyncStatus('offline', msg);
+    }
+
+    function subscribeAll() {
+      if (!db) return;
+      setSyncStatus('syncing');
+
+      // 1. Wishes
+      db.collection('wishes').onSnapshot(function (snap) {
+        const list = [];
+        snap.forEach(function (doc) {
+          list.push(Object.assign({ id: doc.id }, doc.data()));
+        });
+        data.wishes = list;
+        wishesLoadedFromServer = true;
+        saveCache();
+        checkBookedWishAlerts();
+        renderAll();
+        setSyncStatus('online');
+      }, handleFirestoreError);
+
+      // 2. Bookings — СУВОРИЙ АНТИСПОЙЛЕР: читаємо ТІЛЬКИ власні броні!
+      db.collection('bookings').where('bookedBy', '==', currentUser).onSnapshot(function (snap) {
+        const map = {};
+        snap.forEach(function (doc) {
+          const b = doc.data();
+          map[doc.id] = Object.assign({ wishId: doc.id }, b);
+        });
+        data.bookings = map;
+        bookingsLoadedFromServer = true;
+        saveCache();
+        checkBookedWishAlerts();
+        renderAll();
+      }, handleFirestoreError);
+
+      // 3. Profiles
+      db.collection('profiles').onSnapshot(function (snap) {
+        snap.forEach(function (doc) {
+          const key = doc.id;
+          if (key === 'anton' || key === 'ira') {
+            const incoming = doc.data() || {};
+            const base = defaultProfile(key);
+            data.profiles[key] = Object.assign({}, base, incoming, {
+              sizes: Object.assign({}, base.sizes, incoming.sizes || {}),
+              wallpaper: Object.assign({}, base.wallpaper, incoming.wallpaper || {})
+            });
+          }
+        });
+        saveCache();
+        applyAppearance();
+        renderAll();
+      }, handleFirestoreError);
+
+      // 4. Dates
+      db.collection('dates').onSnapshot(function (snap) {
+        const list = [];
+        snap.forEach(function (doc) {
+          list.push(Object.assign({ id: doc.id }, doc.data()));
+        });
+        data.dates = list;
+        saveCache();
+        renderProfile();
+      }, handleFirestoreError);
+
+      // 5. Notifications (лише для currentUser)
+      db.collection('notifications').where('forUser', '==', currentUser).onSnapshot(function (snap) {
+        const list = [];
+        snap.forEach(function (doc) {
+          list.push(Object.assign({ id: doc.id }, doc.data()));
+        });
+        list.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+        data.notifications = list;
+        saveCache();
+        renderHeader();
+      }, handleFirestoreError);
+    }
+
+    function createNotification(forUser, type, title, body, wishId) {
+      if (!db) return;
+      const id = genId('n');
+      const payload = {
+        id: id,
+        forUser: forUser,
+        type: type,
+        title: title,
+        body: body,
+        wishId: wishId || '',
+        read: false,
+        createdAt: Date.now()
+      };
+      db.collection('notifications').doc(id).set(payload).catch(function () {});
+    }
+
+    function checkBookedWishAlerts() {
+      if (!wishesLoadedFromServer || !bookingsLoadedFromServer) return;
+      const wishMap = {};
+      data.wishes.forEach(function (w) { wishMap[w.id] = w; });
+
+      Object.keys(data.bookings).forEach(function (wishId) {
+        const b = data.bookings[wishId];
+        if (!b || b.owner === currentUser) return;
+        const w = wishMap[wishId];
+        if (!w) {
+          const k = 'del_' + wishId;
+          if (!alertedSet.has(k)) {
+            markAlerted(k);
+            createNotification(
+              currentUser,
+              'deleted_booked',
+              'Зміна у заброньованому списку',
+              'Увага: бажання, яке ти забронював(ла), було видалено!',
+              wishId
+            );
+          }
+        } else if (w.archived) {
+          const k2 = 'arch_' + wishId;
+          if (!alertedSet.has(k2)) {
+            markAlerted(k2);
+            createNotification(
+              currentUser,
+              'archived_booked',
+              'Заброньоване бажання в архіві',
+              '«' + w.title + '» перенесено в архів.',
+              wishId
+            );
+          }
+        }
+      });
+    }
+
+    /* =====================================================================
+       ОФОРМЛЕННЯ, ТЕМА, ШПАЛЕРИ
        ===================================================================== */
     function applyAppearance() {
-      const ap = getActiveAp();
-      const theme = ap.theme === 'light' ? 'light' : 'dark';
+      const p = getMyProfile();
+      const theme = p.theme === 'light' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', theme);
 
       try {
         if (tg) {
-          const bg = theme === 'dark' ? '#000000' : '#f5f5f7';
+          const bg = theme === 'dark' ? '#000000' : '#ffffff';
           if (tg.setHeaderColor) tg.setHeaderColor(bg);
           if (tg.setBackgroundColor) tg.setBackgroundColor(bg);
         }
@@ -1973,128 +2249,191 @@
         moon.classList.toggle('hidden', theme === 'dark');
       }
 
-      const acc = ACCENTS.find(function (a) { return a.id === ap.accent; }) || ACCENTS[0];
+      const acc = ACCENTS.find(function (a) { return a.id === p.accent; }) || ACCENTS[0];
       document.documentElement.style.setProperty('--accent', theme === 'dark' ? acc.dark : acc.light);
       document.documentElement.style.setProperty('--accent-fg', theme === 'dark' ? acc.darkFg : acc.lightFg);
 
+      const wp = p.wallpaper || { preset: 'clean', customDataUrl: '', blur: 0, dim: 25, glass: true };
       const wpLayer = document.getElementById('wpLayer');
       if (wpLayer) {
-        if (ap.customPhoto) {
-          wpLayer.style.backgroundImage = 'url("' + ap.customPhoto + '")';
+        if (wp.customDataUrl) {
+          wpLayer.style.backgroundImage = 'url("' + wp.customDataUrl + '")';
         } else {
-          const wp = WALLPAPERS.find(function (w) { return w.id === ap.wallpaper; }) || WALLPAPERS[0];
-          wpLayer.style.backgroundImage = wp.css;
+          const found = WALLPAPERS.find(function (x) { return x.id === wp.preset; }) || WALLPAPERS[0];
+          wpLayer.style.backgroundImage = found.css;
         }
       }
 
-      document.documentElement.style.setProperty('--wp-blur', (ap.blur || 0) + 'px');
-      document.documentElement.style.setProperty('--wp-veil', ((ap.veil == null ? 25 : ap.veil) / 100).toFixed(2));
+      document.documentElement.style.setProperty('--wp-blur', (wp.blur || 0) + 'px');
+      document.documentElement.style.setProperty('--wp-dim', ((wp.dim == null ? 25 : wp.dim) / 100).toFixed(2));
       const shell = document.getElementById('appShell');
-      if (shell) shell.classList.toggle('no-glass', !ap.glass);
+      if (shell) shell.classList.toggle('no-glass', wp.glass === false);
     }
 
     /* =====================================================================
        РЕНДЕР ІНТЕРФЕЙСУ
        ===================================================================== */
     function renderHeader() {
-      document.getElementById('viewerAvatar').textContent = state.viewer === 'anton' ? 'А' : 'І';
-      document.getElementById('viewerText').textContent = 'Перегляд: ' + NAMES[state.viewer];
-
-      const unread = state.notifications.filter(function (n) { return n.recipient === state.viewer && !n.read; }).length;
+      const unread = data.notifications.filter(function (n) { return !n.read; }).length;
       const badge = document.getElementById('notifBadge');
+      if (!badge) return;
       badge.textContent = String(unread);
       badge.classList.toggle('hidden', unread === 0);
     }
 
-    function renderChips() {
+    function renderCategoryChips() {
       const box = document.getElementById('categoryChips');
+      if (!box) return;
       box.innerHTML = CATEGORIES.map(function (c) {
         return '<button class="chip-btn ' + (ui.category === c ? 'is-active' : '') + '" data-cat="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>';
       }).join('');
     }
 
-    function renderWishes() {
-      const isPartnerView = state.activeOwner !== state.viewer;
-      let items = state.wishes.filter(function (w) { return w.owner === state.activeOwner; });
+    function renderEmptyPhotoSvg() {
+      return '<div class="media-placeholder"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></div>';
+    }
 
-      if (ui.category === 'Хочу дуже') {
-        items = items.filter(function (w) { return w.priority === 'high'; });
-      } else if (ui.category !== 'Усі') {
-        items = items.filter(function (w) { return w.category === ui.category; });
+    function getMyPartnerBookings() {
+      return Object.values(data.bookings).filter(function (b) {
+        if (b.owner === currentUser) return false;
+        const w = data.wishes.find(function (x) { return x.id === b.wishId && !x.archived; });
+        return Boolean(w);
+      });
+    }
+
+    function renderWishes() {
+      const isPartnerView = ui.activeOwner !== currentUser;
+      const myProfile = getMyProfile();
+      const viewMode = myProfile.viewMode || 'grid';
+
+      document.querySelectorAll('#ownerTabs .seg-btn').forEach(function (b) {
+        b.classList.toggle('is-active', b.dataset.owner === ui.activeOwner);
+      });
+      document.querySelectorAll('#viewSwitcher .view-pill-btn').forEach(function (b) {
+        b.classList.toggle('is-active', b.dataset.view === viewMode);
+      });
+
+      const bookedBtn = document.getElementById('btnOnlyBooked');
+      const summaryCard = document.getElementById('bookedSummary');
+      const activeBookings = getMyPartnerBookings();
+      const bookedTotalUAH = activeBookings.reduce(function (acc, b) {
+        const w = data.wishes.find(function (x) { return x.id === b.wishId; });
+        return acc + (w ? toUAH(w.price, w.currency) : 0);
+      }, 0);
+
+      if (isPartnerView) {
+        bookedBtn.classList.remove('hidden');
+        bookedBtn.textContent = 'Мої броні (' + activeBookings.length + ')';
+        bookedBtn.classList.toggle('is-active', ui.onlyBooked);
+        if (activeBookings.length > 0) {
+          summaryCard.classList.remove('hidden');
+          summaryCard.innerHTML = '<span>Заброньовано для ' + APP_CONFIG.ownerMeta[partnerUser].genitive + ': <strong>' + activeBookings.length + ' шт.</strong></span><strong>≈ ' + formatMoney(bookedTotalUAH, 'UAH') + '</strong>';
+        } else {
+          summaryCard.classList.add('hidden');
+        }
+      } else {
+        bookedBtn.classList.add('hidden');
+        summaryCard.classList.add('hidden');
+        ui.onlyBooked = false;
       }
 
+      let items = data.wishes.filter(function (w) { return w.owner === ui.activeOwner && !w.archived; });
+
+      if (ui.category !== 'Усі') {
+        items = items.filter(function (w) { return w.category === ui.category; });
+      }
+      if (ui.priority !== 'all') {
+        items = items.filter(function (w) { return w.priority === ui.priority; });
+      }
+      if (isPartnerView && ui.onlyBooked) {
+        items = items.filter(function (w) { return Boolean(data.bookings[w.id]); });
+      }
       if (ui.search.trim()) {
         const q = ui.search.trim().toLowerCase();
         items = items.filter(function (w) {
-          return w.title.toLowerCase().includes(q) || (w.note || '').toLowerCase().includes(q);
+          return (w.title || '').toLowerCase().includes(q) || (w.note || '').toLowerCase().includes(q) || (w.category || '').toLowerCase().includes(q);
         });
       }
 
-      if (ui.priceRange !== 'all') {
-        items = items.filter(function (w) { return matchesPrice(w.price, ui.priceRange); });
-      }
-
-      const pRank = { high: 3, normal: 2, later: 1 };
-      if (ui.sort === 'priceAsc') items.sort(function (a, b) { return (a.price || 0) - (b.price || 0); });
-      else if (ui.sort === 'priceDesc') items.sort(function (a, b) { return (b.price || 0) - (a.price || 0); });
-      else if (ui.sort === 'priority') items.sort(function (a, b) { return (pRank[b.priority] || 2) - (pRank[a.priority] || 2); });
+      if (ui.sort === 'priceAsc') items.sort(function (a, b) { return toUAH(a.price, a.currency) - toUAH(b.price, b.currency); });
+      else if (ui.sort === 'priceDesc') items.sort(function (a, b) { return toUAH(b.price, b.currency) - toUAH(a.price, a.currency); });
+      else if (ui.sort === 'priority') items.sort(function (a, b) { return (PRIORITY_RANK[b.priority] || 2) - (PRIORITY_RANK[a.priority] || 2); });
       else items.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-
-      document.querySelectorAll('#ownerTabs .seg-btn').forEach(function (b) {
-        b.classList.toggle('is-active', b.dataset.owner === state.activeOwner);
-      });
-      document.querySelectorAll('#viewSwitcher .view-pill-btn').forEach(function (b) {
-        b.classList.toggle('is-active', b.dataset.view === state.viewMode);
-      });
 
       const container = document.getElementById('wishContainer');
       if (!items.length) {
         container.className = '';
-        container.innerHTML = '<div class="empty-state">' +
-          '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>' +
-          '<h3>Поки порожньо</h3><p>Спробуйте змінити фільтри або натисніть «+», щоб додати бажання.</p></div>';
+        const isFiltered = ui.category !== 'Усі' || ui.priority !== 'all' || ui.search.trim() !== '' || ui.onlyBooked;
+        if (isFiltered) {
+          container.innerHTML = '<div class="empty-state">' +
+            '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>' +
+            '<h3>Нічого не знайдено</h3><p>Спробуйте змінити фільтри або пошуковий запит.</p>' +
+            '<button id="btnClearFilters" class="btn-secondary btn-sm">Скинути фільтри</button></div>';
+          const clearBtn = document.getElementById('btnClearFilters');
+          if (clearBtn) clearBtn.addEventListener('click', function () {
+            ui.category = 'Усі'; ui.priority = 'all'; ui.search = ''; ui.onlyBooked = false;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('priorityFilter').value = 'all';
+            renderCategoryChips(); renderWishes();
+          });
+        } else if (isPartnerView) {
+          const pName = APP_CONFIG.ownerMeta[ui.activeOwner].name;
+          const verb = ui.activeOwner === 'ira' ? 'не додала' : 'не додав';
+          container.innerHTML = '<div class="empty-state">' +
+            '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>' +
+            '<h3>Список ще порожній</h3><p>' + pName + ' ще ' + verb + ' бажань.</p></div>';
+        } else {
+          container.innerHTML = '<div class="empty-state">' +
+            '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>' +
+            '<h3>Список ще порожній</h3><p>Додайте те, що хочете отримати у подарунок — це допоможе з ідеями.</p>' +
+            '<button id="btnEmptyAdd" class="btn-primary btn-sm">+ Додати перше бажання</button></div>';
+          const eb = document.getElementById('btnEmptyAdd');
+          if (eb) eb.addEventListener('click', function () { openWishForm(null); });
+        }
         return;
       }
 
-      if (state.viewMode === 'grid') container.className = 'wish-grid';
-      else if (state.viewMode === 'cards') container.className = 'wish-cards';
+      if (viewMode === 'grid') container.className = 'wish-grid';
+      else if (viewMode === 'cards') container.className = 'wish-cards';
       else container.className = 'wish-list';
 
       container.innerHTML = items.map(function (w) {
-        const photos = (w.photos && w.photos.length) ? w.photos : [ART.vase1];
-        const slideIdx = (ui.cardSlides[w.id] || 0) % photos.length;
-        const cover = photos[slideIdx];
+        const photos = Array.isArray(w.photos) ? w.photos.filter(Boolean) : [];
+        const slideIdx = photos.length ? ((ui.cardSlides[w.id] || 0) % photos.length) : 0;
+        const coverHtml = photos.length
+          ? '<img src="' + escapeHtml(photos[slideIdx]) + '" alt="' + escapeHtml(w.title) + '" loading="lazy" />'
+          : renderEmptyPhotoSvg();
 
         const badges = [];
-        if (w.priority === 'high') badges.push('<span class="badge badge-high">Хочу дуже</span>');
-        if (isPartnerView && w.purchasedBy) {
-          badges.push('<span class="badge badge-bought">Куплено</span>');
-        } else if (isPartnerView && w.reservedBy) {
-          badges.push('<span class="badge badge-reserved">Заброньовано</span>');
+        if (w.priority === 'must') badges.push('<span class="badge badge-must">Хочу дуже</span>');
+        else if (w.priority === 'dream') badges.push('<span class="badge badge-dream">Мрія</span>');
+
+        // Антиспойлер: статус броні показуємо ТІЛЬКИ на списку партнера!
+        const myBooking = isPartnerView ? data.bookings[w.id] : null;
+        if (isPartnerView && myBooking) {
+          badges.push('<span class="badge badge-booked">Заброньовано</span>');
         }
 
         const photoCountHtml = photos.length > 1 ? '<span class="photo-counter">' + photos.length + ' фото</span>' : '';
 
-        if (state.viewMode === 'grid') {
+        if (viewMode === 'grid') {
           return '<div class="card-surface grid-card" data-open-id="' + escapeHtml(w.id) + '">' +
             '<div class="grid-media">' +
-              '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(w.title) + '" />' +
+              coverHtml +
               (badges.length ? '<div class="media-badges">' + badges.join('') + '</div>' : '') +
               photoCountHtml +
             '</div>' +
             '<div class="grid-body">' +
               '<div class="wish-title">' + escapeHtml(w.title) + '</div>' +
               '<div class="wish-meta-row">' +
-                '<span class="wish-price">' + escapeHtml(formatPrice(w.price)) + '</span>' +
-                '<span class="wish-cat">' + escapeHtml(w.category) + '</span>' +
+                '<span class="wish-price">' + escapeHtml(formatMoney(w.price, w.currency)) + '</span>' +
+                '<span class="wish-cat">' + escapeHtml(w.category || 'Інше') + '</span>' +
               '</div>' +
             '</div>' +
           '</div>';
         }
 
-        if (state.viewMode === 'cards') {
-          const isReserved = Boolean(w.reservedBy);
-          const isBought = Boolean(w.purchasedBy);
+        if (viewMode === 'cards') {
           const carouselControls = photos.length > 1
             ? '<button class="car-arrow prev" data-car-prev="' + escapeHtml(w.id) + '" aria-label="Попереднє">‹</button>' +
               '<button class="car-arrow next" data-car-next="' + escapeHtml(w.id) + '" aria-label="Наступне">›</button>' +
@@ -2103,282 +2442,372 @@
               }).join('') + '</div>'
             : '';
 
-          const quickActions = isPartnerView
-            ? '<button class="' + (isReserved ? 'btn-secondary' : 'btn-success') + ' btn-sm" style="flex:1;" data-toggle-reserve="' + escapeHtml(w.id) + '">' +
-                (isReserved ? 'Зняти бронь' : 'Забронювати сюрприз') +
-              '</button>' +
-              '<button class="btn-secondary btn-sm" data-toggle-buy="' + escapeHtml(w.id) + '">' +
-                (isBought ? 'Скасувати' : 'Куплено') +
+          const actions = isPartnerView
+            ? '<button class="' + (myBooking ? 'btn-secondary' : 'btn-success') + ' btn-sm" style="flex:1;" data-toggle-book="' + escapeHtml(w.id) + '">' +
+                (myBooking ? 'Зняти бронь' : 'Забронювати') +
               '</button>'
             : '<button class="btn-secondary btn-sm" style="flex:1;" data-open-id="' + escapeHtml(w.id) + '">Детальніше</button>';
 
+          const domain = extractDomain(w.link);
           return '<div class="card-surface editorial-card">' +
-            '<div class="editorial-media" data-open-id="' + escapeHtml(w.id) + '" style="cursor:pointer;">' +
-              '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(w.title) + '" />' +
+            '<div class="editorial-media" data-open-id="' + escapeHtml(w.id) + '">' +
+              coverHtml +
               (badges.length ? '<div class="media-badges">' + badges.join('') + '</div>' : '') +
               carouselControls +
             '</div>' +
             '<div class="editorial-body">' +
               '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; cursor:pointer;" data-open-id="' + escapeHtml(w.id) + '">' +
                 '<div class="wish-title" style="font-size:16px;">' + escapeHtml(w.title) + '</div>' +
-                '<div class="wish-price" style="font-size:15px; white-space:nowrap;">' + escapeHtml(formatPrice(w.price)) + '</div>' +
+                '<div class="wish-price" style="font-size:15px; white-space:nowrap;">' + escapeHtml(formatMoney(w.price, w.currency)) + '</div>' +
               '</div>' +
-              '<div class="wish-cat" style="margin-top:3px;">' + escapeHtml(w.category) + (isPartnerView && (isReserved || isBought) ? ' · Видно лише ' + DATIVE[state.viewer] : '') + '</div>' +
+              '<div class="wish-cat" style="margin-top:3px;">' + escapeHtml(w.category || 'Інше') + (isPartnerView && myBooking ? ' · Видно лише ' + APP_CONFIG.ownerMeta[currentUser].dative : '') + '</div>' +
               (w.note ? '<p class="editorial-note">' + escapeHtml(w.note) + '</p>' : '') +
               '<div class="editorial-actions">' +
-                quickActions +
-                (w.url ? '<a class="btn-secondary btn-sm" href="' + escapeHtml(w.url) + '" target="_blank" rel="noopener">Посилання</a>' : '') +
+                actions +
+                (domain ? '<button class="btn-secondary btn-sm" data-open-link="' + escapeHtml(w.link) + '">' + escapeHtml(domain) + '</button>' : '') +
               '</div>' +
             '</div>' +
           '</div>';
         }
 
         return '<div class="card-surface list-row" data-open-id="' + escapeHtml(w.id) + '">' +
-          '<div class="list-thumb"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(w.title) + '" /></div>' +
+          '<div class="list-thumb">' + coverHtml + '</div>' +
           '<div class="list-info">' +
             '<div class="wish-title">' + escapeHtml(w.title) + '</div>' +
-            '<div class="wish-cat" style="margin-top:3px;">' + escapeHtml(w.category) + '</div>' +
+            '<div class="wish-cat" style="margin-top:2px;">' + escapeHtml(w.category || 'Інше') + '</div>' +
             (badges.length ? '<div style="display:flex; gap:4px; margin-top:4px; flex-wrap:wrap;">' + badges.join('') + '</div>' : '') +
           '</div>' +
           '<div class="list-right">' +
-            '<span class="wish-price">' + escapeHtml(formatPrice(w.price)) + '</span>' +
+            '<span class="wish-price">' + escapeHtml(formatMoney(w.price, w.currency)) + '</span>' +
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);"><polyline points="9 18 15 12 9 6"></polyline></svg>' +
           '</div>' +
         '</div>';
       }).join('');
     }
 
-    function renderArchive() {
-      let items = state.archive.slice();
-      if (ui.archiveFilter !== 'all') {
-        items = items.filter(function (a) { return a.owner === ui.archiveFilter; });
-      }
-      document.querySelectorAll('#archiveFilterSeg .seg-btn').forEach(function (b) {
-        b.classList.toggle('is-active', b.dataset.filter === ui.archiveFilter);
+    function renderIdeaTab() {
+      const pMeta = APP_CONFIG.ownerMeta[partnerUser];
+      document.getElementById('ideaHeading').textContent = 'Чим потішити ' + pMeta.accusative + '?';
+      document.querySelectorAll('#ideaBudgetChips .chip-btn').forEach(function (b) {
+        b.classList.toggle('is-active', b.dataset.budget === ui.ideaBudget);
       });
+      const sel = document.getElementById('ideaCategory');
+      if (sel && !sel.options.length) {
+        sel.innerHTML = CATEGORIES.map(function (c) {
+          return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+        }).join('');
+      }
+      if (sel) sel.value = ui.ideaCategory;
+      document.getElementById('ideaOnlyFree').classList.toggle('is-on', ui.ideaOnlyFree);
+    }
+
+    function renderArchive() {
+      document.querySelectorAll('#archiveTabs .seg-btn').forEach(function (b) {
+        b.classList.toggle('is-active', b.dataset.owner === ui.archiveOwner);
+      });
+
+      const items = data.wishes
+        .filter(function (w) { return w.owner === ui.archiveOwner && w.archived; })
+        .sort(function (a, b) { return (b.archivedAt || 0) - (a.archivedAt || 0); });
 
       const el = document.getElementById('archiveContainer');
       if (!items.length) {
         el.innerHTML = '<div class="empty-state">' +
-          '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>' +
-          '<h3>Архів порожній</h3><p>Тут з\'являться отримані та подаровані бажання.</p></div>';
+          '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>' +
+          '<h3>Архів порожній</h3><p>Тут з\'являться подаровані бажання ' + APP_CONFIG.ownerMeta[ui.archiveOwner].genitive + '.</p></div>';
         return;
       }
 
-      el.innerHTML = items.map(function (a) {
-        const cover = (a.photos && a.photos[0]) || ART.vase1;
+      const isOwn = ui.archiveOwner === currentUser;
+      el.innerHTML = items.map(function (w) {
+        const photos = Array.isArray(w.photos) ? w.photos.filter(Boolean) : [];
+        const thumb = photos.length ? '<img src="' + escapeHtml(photos[0]) + '" alt="" />' : renderEmptyPhotoSvg();
         return '<div class="card-surface list-row" style="cursor:default;">' +
-          '<div class="list-thumb"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(a.title) + '" /></div>' +
+          '<div class="list-thumb">' + thumb + '</div>' +
           '<div class="list-info">' +
-            '<div class="wish-title">' + escapeHtml(a.title) + '</div>' +
-            '<div class="wish-cat">' + escapeHtml(formatPrice(a.price)) + ' · Для ' + GENITIVE[a.owner] + '</div>' +
-            '<div class="wish-cat" style="opacity:0.8;">' + escapeHtml(a.archivedDate || '') + '</div>' +
+            '<div class="wish-title">' + escapeHtml(w.title) + '</div>' +
+            '<div class="wish-cat">' + escapeHtml(formatMoney(w.price, w.currency)) + (w.archivedAt ? ' · ' + formatShortDate(w.archivedAt) : '') + '</div>' +
+            (w.fulfilledNote ? '<div class="wish-cat" style="color:var(--success); margin-top:2px;">' + escapeHtml(w.fulfilledNote) + '</div>' : '') +
           '</div>' +
-          '<div style="display:flex; flex-direction:column; gap:6px;">' +
-            '<button class="btn-secondary btn-sm" style="height:28px; font-size:11px;" data-restore="' + escapeHtml(a.id) + '">Повернути</button>' +
-            '<button class="btn-danger btn-sm" style="height:28px; font-size:11px;" data-del-arch="' + escapeHtml(a.id) + '">Видалити</button>' +
-          '</div>' +
+          (isOwn
+            ? '<div style="display:flex; flex-direction:column; gap:6px;">' +
+                '<button class="btn-secondary btn-sm" style="height:28px; font-size:11px;" data-restore="' + escapeHtml(w.id) + '">Повернути</button>' +
+                '<button class="btn-danger btn-sm" style="height:28px; font-size:11px;" data-delete-wish="' + escapeHtml(w.id) + '">Видалити</button>' +
+              '</div>'
+            : '') +
         '</div>';
       }).join('');
     }
 
     function renderProfile() {
-      const fields = [
-        { k: 'clothes', label: 'Одяг' },
-        { k: 'shoes', label: 'Взуття' },
-        { k: 'wrist', label: 'Обхват зап\'ястя' },
-        { k: 'colors', label: 'Улюблені кольори' },
-        { k: 'note', label: 'Нотатки' }
-      ];
+      const me = APP_CONFIG.ownerMeta[currentUser];
+      const partner = APP_CONFIG.ownerMeta[partnerUser];
 
-      ['ira', 'anton'].forEach(function (person) {
-        const el = document.getElementById(person === 'ira' ? 'sizesIra' : 'sizesAnton');
-        el.innerHTML = fields.map(function (f) {
-          return '<div class="size-row">' +
-            '<span class="size-label">' + f.label + '</span>' +
-            '<input class="size-input" data-size-person="' + person + '" data-size-key="' + f.k + '" value="' + escapeHtml((state.sizes[person] && state.sizes[person][f.k]) || '') + '" placeholder="—" />' +
-          '</div>';
-        }).join('');
+      document.getElementById('profileAvatar').textContent = me.letter;
+      document.getElementById('profileGreeting').textContent = 'Привіт, ' + me.name + '!';
+
+      const myActive = data.wishes.filter(function (w) { return w.owner === currentUser && !w.archived; });
+      const myArchived = data.wishes.filter(function (w) { return w.owner === currentUser && w.archived; });
+      const myTotalUAH = myActive.reduce(function (s, w) { return s + toUAH(w.price, w.currency); }, 0);
+
+      document.getElementById('profileStats').innerHTML =
+        '<div class="stat-tile"><div class="stat-val">' + myActive.length + '</div><div class="stat-lbl">Активних</div></div>' +
+        '<div class="stat-tile"><div class="stat-val">' + formatMoney(myTotalUAH, 'UAH') + '</div><div class="stat-lbl">На суму</div></div>' +
+        '<div class="stat-tile"><div class="stat-val">' + myArchived.length + '</div><div class="stat-lbl">В архіві</div></div>';
+
+      const myBookings = getMyPartnerBookings();
+      const bTotal = myBookings.reduce(function (s, b) {
+        const w = data.wishes.find(function (x) { return x.id === b.wishId; });
+        return s + (w ? toUAH(w.price, w.currency) : 0);
+      }, 0);
+      document.getElementById('profileBookedStat').innerHTML =
+        'Заброньовано для ' + partner.genitive + ': <strong>' + myBookings.length + '</strong> на <strong>' + formatMoney(bTotal, 'UAH') + '</strong> (видно лише ' + me.dative + ').';
+
+      // Шпаргалка розмірів
+      const partnerTabBtn = document.querySelector('#sizeTabs .seg-btn[data-side="partner"]');
+      if (partnerTabBtn) partnerTabBtn.textContent = 'Розміри ' + partner.genitive;
+      document.querySelectorAll('#sizeTabs .seg-btn').forEach(function (b) {
+        b.classList.toggle('is-active', b.dataset.side === ui.sizeSide);
       });
 
-      const getDaysLeft = function (m, d) {
+      const targetKey = ui.sizeSide === 'self' ? currentUser : partnerUser;
+      const targetSizes = (data.profiles[targetKey] && data.profiles[targetKey].sizes) || {};
+      const sBox = document.getElementById('sizesContainer');
+
+      if (ui.sizeSide === 'self') {
+        sBox.innerHTML = SIZE_FIELDS.map(function (f) {
+          return '<div class="size-row">' +
+            '<span class="size-label">' + f.label + '</span>' +
+            '<input class="size-input" data-size-key="' + f.key + '" value="' + escapeHtml(targetSizes[f.key] || '') + '" placeholder="' + escapeHtml(f.placeholder) + '" />' +
+          '</div>';
+        }).join('');
+      } else {
+        sBox.innerHTML = SIZE_FIELDS.map(function (f) {
+          const val = targetSizes[f.key] || '';
+          return '<div class="size-row">' +
+            '<span class="size-label">' + f.label + '</span>' +
+            '<span class="size-value" style="' + (val ? '' : 'color:var(--text-muted);') + '">' + (val ? escapeHtml(val) : 'Не вказано') + '</span>' +
+          '</div>';
+        }).join('');
+      }
+
+      // Важливі дати
+      const calcDays = function (isoDate, recurring) {
+        const parts = String(isoDate || '').split('-');
+        if (parts.length !== 3) return null;
+        const y = Number(parts[0]), m = Number(parts[1]), d = Number(parts[2]);
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        let next = new Date(now.getFullYear(), m - 1, d);
-        if (next < today) next = new Date(now.getFullYear() + 1, m - 1, d);
+        let next = recurring ? new Date(now.getFullYear(), m - 1, d) : new Date(y, m - 1, d);
+        if (recurring && next < today) next = new Date(now.getFullYear() + 1, m - 1, d);
         return Math.round((next - today) / 86400000);
       };
 
-      const datesEl = document.getElementById('datesContainer');
-      const sortedDates = state.dates.map(function (d) {
-        return Object.assign({}, d, { days: getDaysLeft(d.month, d.day) });
-      }).sort(function (a, b) { return a.days - b.days; });
+      const dBox = document.getElementById('datesContainer');
+      const sortedDates = data.dates.map(function (d) {
+        return Object.assign({}, d, { daysLeft: calcDays(d.date, d.recurring !== false) });
+      }).filter(function (d) { return d.daysLeft !== null; })
+        .sort(function (a, b) { return a.daysLeft - b.daysLeft; });
 
       if (!sortedDates.length) {
-        datesEl.innerHTML = '<div style="font-size:13px; color:var(--text-secondary);">Дати ще не додано.</div>';
+        dBox.innerHTML = '<div style="font-size:13px; color:var(--text-secondary); padding:8px 0;">Додайте дні народження, річницю чи інші особливі дати.</div>';
         return;
       }
 
-      datesEl.innerHTML = sortedDates.map(function (d) {
+      dBox.innerHTML = sortedDates.map(function (d) {
+        let lbl = 'Через ' + d.daysLeft + ' дн.';
+        let cls = 'countdown-pill';
+        if (d.daysLeft === 0) { lbl = 'Сьогодні!'; cls += ' is-today'; }
+        else if (d.daysLeft === 1) { lbl = 'Завтра'; cls += ' is-today'; }
+        else if (d.daysLeft < 0) { lbl = Math.abs(d.daysLeft) + ' дн. тому'; }
+        const parts = d.date.split('-');
+        const dateFmt = parts[2] + '.' + parts[1] + (d.recurring !== false ? '' : '.' + parts[0]);
         return '<div class="date-row">' +
-          '<div>' +
-            '<div style="font-size:14px; font-weight:600;">' + escapeHtml(d.title) + '</div>' +
-            '<div class="wish-cat">' + String(d.day).padStart(2, '0') + '.' + String(d.month).padStart(2, '0') + '</div>' +
-          '</div>' +
+          '<div><div style="font-size:14px; font-weight:600;">' + escapeHtml(d.title) + '</div>' +
+          '<div class="wish-cat">' + dateFmt + (d.recurring !== false ? ' · щороку' : '') + '</div></div>' +
           '<div style="display:flex; align-items:center; gap:8px;">' +
-            '<span class="countdown-pill">' + (d.days === 0 ? 'Сьогодні!' : 'через ' + d.days + ' дн.') + '</span>' +
-            '<button class="btn-danger btn-sm" style="height:28px; padding:0 8px;" data-del-date="' + escapeHtml(d.id) + '" aria-label="Видалити дату">×</button>' +
+            '<span class="' + cls + '">' + lbl + '</span>' +
+            '<button class="btn-danger btn-sm" style="height:28px; padding:0 9px;" data-del-date="' + escapeHtml(d.id) + '" aria-label="Видалити">×</button>' +
           '</div>' +
         '</div>';
       }).join('');
     }
 
-    function renderIdeaTab() {
-      document.getElementById('ideaPrompt').textContent = 'Чим потішити ' + ACCUSATIVE[ui.ideaTarget] + '?';
-      document.querySelectorAll('#ideaTargetSeg .seg-btn').forEach(function (b) {
-        b.classList.toggle('is-active', b.dataset.target === ui.ideaTarget);
-      });
-      document.querySelectorAll('#ideaBudgetBtns button').forEach(function (b) {
-        const active = b.dataset.budget === ui.ideaBudget;
-        b.className = (active ? 'btn-primary' : 'btn-secondary') + ' btn-sm';
-        b.style.width = '100%';
-      });
-    }
-
     function renderAll() {
-      try {
-        applyAppearance();
-        renderHeader();
-        renderChips();
-        renderWishes();
-        renderArchive();
-        renderProfile();
-        renderIdeaTab();
-      } catch (err) {
-        showErrorBanner('Помилка відображення: ' + (err && err.message ? err.message : err));
-      }
+      applyAppearance();
+      renderHeader();
+      renderCategoryChips();
+      renderWishes();
+      renderIdeaTab();
+      renderArchive();
+      renderProfile();
     }
 
     /* =====================================================================
-       ШТОРКИ / МОДАЛЬНІ ВІКНА / LIGHTBOX
+       ШТОРКИ, ФОРМИ, ДЕТАЛІ, LIGHTBOX
        ===================================================================== */
     function openSheet(html) {
+      const ov = document.getElementById('sheetOverlay');
       document.getElementById('sheetContent').innerHTML = html;
-      document.getElementById('sheetOverlay').classList.add('is-open');
+      ov.classList.remove('hidden');
+      ov.style.display = 'flex';
     }
 
     function closeSheet() {
-      document.getElementById('sheetOverlay').classList.remove('is-open');
+      const ov = document.getElementById('sheetOverlay');
+      ov.classList.add('hidden');
+      ov.style.display = 'none';
     }
 
-    function openLightbox(photos, startIndex) {
+    function openLightbox(photos, startIdx) {
       ui.lbPhotos = photos.slice();
-      ui.lbIndex = startIndex || 0;
+      ui.lbIndex = startIdx || 0;
+      const ov = document.getElementById('lightboxOverlay');
       updateLightbox();
-      document.getElementById('lightboxOverlay').classList.add('is-open');
+      ov.classList.remove('hidden');
+      ov.style.display = 'flex';
     }
 
     function updateLightbox() {
-      const img = document.getElementById('lbImage');
-      const counter = document.getElementById('lbCounter');
-      if (ui.lbPhotos[ui.lbIndex]) img.src = ui.lbPhotos[ui.lbIndex];
-      counter.textContent = (ui.lbIndex + 1) + ' / ' + ui.lbPhotos.length;
-      const showNav = ui.lbPhotos.length > 1;
-      document.getElementById('lbPrev').classList.toggle('hidden', !showNav);
-      document.getElementById('lbNext').classList.toggle('hidden', !showNav);
+      document.getElementById('lbImage').src = ui.lbPhotos[ui.lbIndex] || '';
+      document.getElementById('lbCounter').textContent = (ui.lbIndex + 1) + ' / ' + ui.lbPhotos.length;
+      const show = ui.lbPhotos.length > 1;
+      document.getElementById('lbPrev').classList.toggle('hidden', !show);
+      document.getElementById('lbNext').classList.toggle('hidden', !show);
     }
 
     function openWishDetail(id) {
-      const w = state.wishes.find(function (x) { return x.id === id; });
+      const w = data.wishes.find(function (x) { return x.id === id; });
       if (!w) return;
       haptic('light');
-      const photos = (w.photos && w.photos.length) ? w.photos : [ART.vase1];
+      const photos = Array.isArray(w.photos) ? w.photos.filter(Boolean) : [];
       let idx = 0;
-      const isPartnerView = w.owner !== state.viewer;
+      const isPartnerView = w.owner !== currentUser;
+      const myBooking = isPartnerView ? data.bookings[w.id] : null;
+      const domain = extractDomain(w.link);
+
+      let mediaHtml = '';
+      if (photos.length) {
+        mediaHtml = '<div class="carousel-box">' +
+          '<img id="detCarImg" src="' + escapeHtml(photos[0]) + '" alt="' + escapeHtml(w.title) + '" />' +
+          (photos.length > 1
+            ? '<button class="car-arrow prev" id="detPrev">‹</button><button class="car-arrow next" id="detNext">›</button>' +
+              '<div class="car-dots">' + photos.map(function (_, i) { return '<span class="car-dot ' + (i === 0 ? 'is-active' : '') + '"></span>'; }).join('') + '</div>'
+            : '') +
+        '</div>';
+      }
 
       let actionsHtml = '';
       if (isPartnerView) {
-        actionsHtml += '<button class="' + (w.reservedBy ? 'btn-secondary' : 'btn-success') + '" id="detReserve">' +
-          (w.reservedBy ? 'Зняти бронь сюрпризу' : 'Забронювати сюрприз') + '</button>';
-        actionsHtml += '<button class="btn-primary" id="detBuy">' +
-          (w.purchasedBy ? 'Зняти позначку «Куплено»' : 'Позначити як куплено') + '</button>';
+        actionsHtml += '<button id="detBookBtn" class="' + (myBooking ? 'btn-secondary' : 'btn-success') + '">' +
+          (myBooking ? 'Зняти бронь' : 'Забронювати сюрприз') + '</button>';
+        if (myBooking) {
+          actionsHtml += '<div class="form-field" style="margin-top:8px;">' +
+            '<label class="form-label">Секретна нотатка для себе (видно лише ' + APP_CONFIG.ownerMeta[currentUser].dative + ')</label>' +
+            '<textarea id="detSecretNote" class="form-textarea" placeholder="Магазин, промокод, план...">' + escapeHtml(myBooking.comment || '') + '</textarea>' +
+            '<button id="detSaveSecret" class="btn-secondary btn-sm" style="margin-top:6px; width:100%;">Зберегти секретну нотатку</button>' +
+          '</div>';
+        }
       } else {
-        actionsHtml += '<button class="btn-secondary" id="detEdit">Редагувати</button>';
-        actionsHtml += '<button class="btn-primary" id="detArchive">Отримано / В архів</button>';
-        actionsHtml += '<button class="btn-danger" id="detDelete">Видалити</button>';
+        actionsHtml += '<button id="detEditBtn" class="btn-secondary">Редагувати</button>';
+        actionsHtml += '<button id="detArchiveBtn" class="btn-primary">Подаровано / В архів</button>';
+        actionsHtml += '<button id="detDeleteBtn" class="btn-danger">Видалити</button>';
       }
-      if (w.url) {
-        actionsHtml += '<a class="btn-secondary" href="' + escapeHtml(w.url) + '" target="_blank" rel="noopener">Відкрити посилання</a>';
+      if (domain) {
+        actionsHtml += '<button id="detLinkBtn" class="btn-secondary">Відкрити ' + escapeHtml(domain) + '</button>';
       }
 
       openSheet(
         '<div class="sheet-head">' +
-          '<h3 class="sheet-title">Для ' + GENITIVE[w.owner] + '</h3>' +
+          '<h3 class="sheet-title">Для ' + APP_CONFIG.ownerMeta[w.owner].genitive + '</h3>' +
           '<button class="circle-btn" id="sheetCloseBtn" aria-label="Закрити">×</button>' +
         '</div>' +
-        '<div class="carousel-box">' +
-          '<img id="detCarImg" src="' + escapeHtml(photos[0]) + '" alt="' + escapeHtml(w.title) + '" />' +
-          (photos.length > 1
-            ? '<button class="car-arrow prev" id="detPrev">‹</button><button class="car-arrow next" id="detNext">›</button>' +
-              '<div class="car-dots">' + photos.map(function (_, i) { return '<span class="car-dot ' + (i === 0 ? 'is-active' : '') + '" data-dot="' + i + '"></span>'; }).join('') + '</div>'
-            : '') +
-        '</div>' +
+        mediaHtml +
         '<h2 style="font-size:19px; font-weight:700; margin-bottom:6px;">' + escapeHtml(w.title) + '</h2>' +
-        '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' +
-          '<strong style="font-size:16px;">' + escapeHtml(formatPrice(w.price)) + '</strong>' +
-          '<span class="badge badge-subtle">' + escapeHtml(w.category) + '</span>' +
-          (w.priority === 'high' ? '<span class="badge badge-high">Хочу дуже</span>' : '') +
+        '<div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:10px;">' +
+          '<strong style="font-size:16px;">' + escapeHtml(formatMoney(w.price, w.currency)) + '</strong>' +
+          '<span class="badge badge-subtle">' + escapeHtml(w.category || 'Інше') + '</span>' +
+          '<span class="badge ' + (w.priority === 'must' ? 'badge-must' : (w.priority === 'dream' ? 'badge-dream' : 'badge-subtle')) + '">' + escapeHtml(PRIORITY_LABEL[w.priority] || 'Було б класно') + '</span>' +
         '</div>' +
-        (w.note ? '<p style="font-size:14px; color:var(--text-secondary); line-height:1.45; margin-bottom:12px;">' + escapeHtml(w.note) + '</p>' : '') +
-        (isPartnerView && (w.reservedBy || w.purchasedBy)
-          ? '<div class="note-box success" style="margin-bottom:10px;">Видно лише ' + DATIVE[state.viewer] + '. ' + NAMES[w.owner] + ' цього не бачить.</div>'
-          : '') +
+        (w.note ? '<p style="font-size:14px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;">' + escapeHtml(w.note) + '</p>' : '') +
+        (w.createdAt ? '<div class="wish-cat" style="margin-bottom:12px;">Додано: ' + formatShortDate(w.createdAt) + '</div>' : '') +
         '<div class="actions-stack">' + actionsHtml + '</div>'
       );
 
-      const updateSlide = function (n) {
-        idx = (n + photos.length) % photos.length;
-        document.getElementById('detCarImg').src = photos[idx];
-        document.querySelectorAll('#sheetContent .car-dot').forEach(function (d, i) {
-          d.classList.toggle('is-active', i === idx);
-        });
-      };
-
       document.getElementById('sheetCloseBtn').addEventListener('click', closeSheet);
-      document.getElementById('detCarImg').addEventListener('click', function () { openLightbox(photos, idx); });
-      const prevBtn = document.getElementById('detPrev');
-      const nextBtn = document.getElementById('detNext');
-      if (prevBtn) prevBtn.addEventListener('click', function () { updateSlide(idx - 1); });
-      if (nextBtn) nextBtn.addEventListener('click', function () { updateSlide(idx + 1); });
+      if (photos.length) {
+        const updateSlide = function (n) {
+          idx = (n + photos.length) % photos.length;
+          document.getElementById('detCarImg').src = photos[idx];
+          document.querySelectorAll('#sheetContent .car-dot').forEach(function (d, i) { d.classList.toggle('is-active', i === idx); });
+        };
+        document.getElementById('detCarImg').addEventListener('click', function () { openLightbox(photos, idx); });
+        const pb = document.getElementById('detPrev');
+        const nb = document.getElementById('detNext');
+        if (pb) pb.addEventListener('click', function () { updateSlide(idx - 1); });
+        if (nb) nb.addEventListener('click', function () { updateSlide(idx + 1); });
+      }
+      const lb = document.getElementById('detLinkBtn');
+      if (lb) lb.addEventListener('click', function () { openExternalLink(w.link); });
 
-      const resBtn = document.getElementById('detReserve');
-      if (resBtn) resBtn.addEventListener('click', function () {
-        toggleReserve(w.id);
-        openWishDetail(w.id);
+      const bb = document.getElementById('detBookBtn');
+      if (bb) bb.addEventListener('click', function () {
+        toggleBooking(w.id).then(function () { openWishDetail(w.id); });
       });
-      const buyBtn = document.getElementById('detBuy');
-      if (buyBtn) buyBtn.addEventListener('click', function () {
-        toggleBought(w.id);
-        openWishDetail(w.id);
+
+      const snb = document.getElementById('detSaveSecret');
+      if (snb) snb.addEventListener('click', function () {
+        const comment = document.getElementById('detSecretNote').value.trim();
+        if (!db) return;
+        db.collection('bookings').doc(w.id).set({ comment: comment }, { merge: true })
+          .then(function () { showToast('Секретну нотатку збережено'); haptic('success'); })
+          .catch(handleFirestoreError);
       });
-      const editBtn = document.getElementById('detEdit');
-      if (editBtn) editBtn.addEventListener('click', function () { openWishForm(w); });
-      const archBtn = document.getElementById('detArchive');
-      if (archBtn) archBtn.addEventListener('click', function () {
-        archiveWish(w.id);
-        closeSheet();
+
+      const eb = document.getElementById('detEditBtn');
+      if (eb) eb.addEventListener('click', function () { openWishForm(w); });
+
+      const ab = document.getElementById('detArchiveBtn');
+      if (ab) ab.addEventListener('click', function () { openArchivePrompt(w); });
+
+      const dbBtn = document.getElementById('detDeleteBtn');
+      if (dbBtn) dbBtn.addEventListener('click', function () {
+        showConfirm('Видалити бажання?', '«' + w.title + '» буде видалено назавжди.', 'Видалити', true)
+          .then(function (ok) {
+            if (!ok || !db) return;
+            db.collection('wishes').doc(w.id).delete()
+              .then(function () { closeSheet(); showToast('Видалено'); })
+              .catch(handleFirestoreError);
+          });
       });
-      const delBtn = document.getElementById('detDelete');
-      if (delBtn) delBtn.addEventListener('click', function () {
-        deleteWish(w.id);
-        closeSheet();
+    }
+
+    function openArchivePrompt(w) {
+      openSheet(
+        '<div class="sheet-head"><h3 class="sheet-title">В архів</h3><button class="circle-btn" id="sheetCloseBtn">×</button></div>' +
+        '<p style="font-size:14px; color:var(--text-secondary); margin-bottom:12px;">Позначити «' + escapeHtml(w.title) + '» як подароване.</p>' +
+        '<div class="form-field"><label class="form-label">Нотатка (необов\'язково)</label>' +
+        '<input id="archNoteInput" class="form-input" placeholder="Наприклад: подарував ' + APP_CONFIG.ownerMeta[partnerUser].name + '" /></div>' +
+        '<button id="btnConfirmArchive" class="btn-primary">Перенести в архів</button>'
+      );
+      document.getElementById('sheetCloseBtn').addEventListener('click', closeSheet);
+      document.getElementById('btnConfirmArchive').addEventListener('click', function () {
+        if (!db) return;
+        const note = document.getElementById('archNoteInput').value.trim();
+        db.collection('wishes').doc(w.id).set({
+          archived: true,
+          archivedAt: Date.now(),
+          fulfilledNote: note,
+          updatedAt: Date.now()
+        }, { merge: true }).then(function () {
+          closeSheet(); haptic('success'); showToast('Перенесено в архів');
+        }).catch(handleFirestoreError);
       });
     }
 
     function openWishForm(existing) {
       const isEdit = Boolean(existing);
-      const photos = isEdit && existing.photos ? existing.photos.slice() : [];
-      const defaultOwner = isEdit ? existing.owner : state.viewer;
+      const photos = isEdit && Array.isArray(existing.photos) ? existing.photos.slice() : [];
 
       openSheet(
         '<div class="sheet-head">' +
@@ -2387,74 +2816,93 @@
         '</div>' +
         '<form id="wishForm">' +
           '<div class="form-field">' +
-            '<label class="form-label">Для кого</label>' +
-            '<select id="fOwner" class="form-select">' +
-              '<option value="ira"' + (defaultOwner === 'ira' ? ' selected' : '') + '>Для Ірини</option>' +
-              '<option value="anton"' + (defaultOwner === 'anton' ? ' selected' : '') + '>Для Антона</option>' +
-            '</select>' +
+            '<label class="form-label">Назва *</label>' +
+            '<input id="fTitle" class="form-input" required value="' + escapeHtml(existing ? existing.title : '') + '" placeholder="Що ви хочете?" />' +
           '</div>' +
           '<div class="form-field">' +
-            '<label class="form-label">Назва бажання *</label>' +
-            '<input id="fTitle" class="form-input" required value="' + escapeHtml(existing ? existing.title : '') + '" placeholder="Наприклад: Керамічна ваза" />' +
+            '<label class="form-label">Ціна та валюта</label>' +
+            '<div class="form-row-price">' +
+              '<input id="fPrice" class="form-input" type="number" min="0" inputmode="decimal" value="' + escapeHtml(existing && existing.price ? existing.price : '') + '" placeholder="1500" />' +
+              '<select id="fCurrency" class="form-select">' +
+                '<option value="UAH"' + (!existing || existing.currency === 'UAH' ? ' selected' : '') + '>₴</option>' +
+                '<option value="USD"' + (existing && existing.currency === 'USD' ? ' selected' : '') + '>$</option>' +
+                '<option value="EUR"' + (existing && existing.currency === 'EUR' ? ' selected' : '') + '>€</option>' +
+              '</select>' +
+            '</div>' +
           '</div>' +
           '<div class="form-row-2">' +
             '<div class="form-field">' +
-              '<label class="form-label">Ціна (₴)</label>' +
-              '<input id="fPrice" class="form-input" type="number" min="0" value="' + escapeHtml(existing && existing.price ? existing.price : '') + '" placeholder="1500" />' +
-            '</div>' +
-            '<div class="form-field">' +
               '<label class="form-label">Категорія</label>' +
               '<select id="fCategory" class="form-select">' +
-                CATEGORIES.filter(function (c) { return c !== 'Усі' && c !== 'Хочу дуже'; }).map(function (c) {
+                CATEGORIES.filter(function (c) { return c !== 'Усі'; }).map(function (c) {
                   return '<option value="' + c + '"' + (existing && existing.category === c ? ' selected' : '') + '>' + c + '</option>';
                 }).join('') +
               '</select>' +
             '</div>' +
+            '<div class="form-field">' +
+              '<label class="form-label">Пріоритет</label>' +
+              '<select id="fPriority" class="form-select">' +
+                '<option value="must"' + (existing && existing.priority === 'must' ? ' selected' : '') + '>Хочу дуже</option>' +
+                '<option value="normal"' + (!existing || existing.priority === 'normal' ? ' selected' : '') + '>Було б класно</option>' +
+                '<option value="dream"' + (existing && existing.priority === 'dream' ? ' selected' : '') + '>Мрія</option>' +
+              '</select>' +
+            '</div>' +
           '</div>' +
           '<div class="form-field">' +
-            '<label class="form-label">Пріоритет</label>' +
-            '<select id="fPriority" class="form-select">' +
-              '<option value="high"' + (existing && existing.priority === 'high' ? ' selected' : '') + '>Хочу дуже</option>' +
-              '<option value="normal"' + (!existing || existing.priority === 'normal' ? ' selected' : '') + '>Звичайно</option>' +
-              '<option value="later"' + (existing && existing.priority === 'later' ? ' selected' : '') + '>Було б круто</option>' +
-            '</select>' +
+            '<label class="form-label">Посилання на магазин (https://...)</label>' +
+            '<input id="fLink" class="form-input" type="url" value="' + escapeHtml(existing && existing.link ? existing.link : '') + '" placeholder="https://..." />' +
+            '<div id="fDomainHint" class="wish-cat" style="margin-top:4px;"></div>' +
           '</div>' +
           '<div class="form-field">' +
-            '<label class="form-label">Посилання (необов\'язково)</label>' +
-            '<input id="fUrl" class="form-input" type="url" value="' + escapeHtml(existing && existing.url ? existing.url : '') + '" placeholder="https://..." />' +
+            '<label class="form-label">Нотатка (розмір, колір, модель)</label>' +
+            '<textarea id="fNote" class="form-textarea" placeholder="Деталі, які допоможуть обрати...">' + escapeHtml(existing && existing.note ? existing.note : '') + '</textarea>' +
           '</div>' +
           '<div class="form-field">' +
-            '<label class="form-label">Нотатка / опис</label>' +
-            '<textarea id="fNote" class="form-textarea" placeholder="Колір, розмір, побажання...">' + escapeHtml(existing && existing.note ? existing.note : '') + '</textarea>' +
-          '</div>' +
-          '<div class="form-field">' +
-            '<label class="form-label">Фото (до 4 шт.)</label>' +
+            '<label class="form-label">Фото (до 4 шт., перше — обкладинка)</label>' +
             '<label class="btn-secondary btn-sm" style="width:100%; cursor:pointer; margin-bottom:8px;">' +
-              'Завантажити фото з iPhone' +
+              'Вибрати фото з iPhone / Камера' +
               '<input id="fPhotoFiles" type="file" accept="image/*" multiple style="display:none;" />' +
             '</label>' +
             '<div style="display:flex; gap:6px;">' +
-              '<input id="fPhotoUrl" class="form-input" placeholder="Або встав URL картинки" />' +
+              '<input id="fPhotoUrl" class="form-input" type="url" placeholder="Або вставте https://... фото" />' +
               '<button type="button" id="btnAddUrlPhoto" class="btn-secondary btn-sm">Додати</button>' +
             '</div>' +
             '<div id="formPhotoGrid" class="photo-preview-grid"></div>' +
           '</div>' +
-          '<button type="submit" class="btn-primary">' + (isEdit ? 'Зберегти зміни' : 'Додати бажання') + '</button>' +
+          '<button type="submit" id="btnSaveWish" class="btn-primary">' + (isEdit ? 'Зберегти зміни' : 'Додати у свій список') + '</button>' +
         '</form>'
       );
+
+      const updateDomainHint = function () {
+        const d = extractDomain(document.getElementById('fLink').value.trim());
+        document.getElementById('fDomainHint').textContent = d ? 'Сайт: ' + d : '';
+      };
+      updateDomainHint();
+      document.getElementById('fLink').addEventListener('input', updateDomainHint);
 
       const renderSlots = function () {
         const g = document.getElementById('formPhotoGrid');
         g.innerHTML = photos.map(function (src, i) {
           return '<div class="photo-slot">' +
             '<img src="' + escapeHtml(src) + '" alt="" />' +
-            '<button type="button" class="photo-del-btn" data-rm-photo="' + i + '">×</button>' +
+            '<button type="button" class="photo-del-btn" data-rm="' + i + '">×</button>' +
+            '<button type="button" class="photo-cover-btn ' + (i === 0 ? 'is-cover' : '') + '" data-cover="' + i + '">' + (i === 0 ? 'Обкл.' : 'Головне') + '</button>' +
           '</div>';
         }).join('');
-        g.querySelectorAll('[data-rm-photo]').forEach(function (btn) {
+        g.querySelectorAll('[data-rm]').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            photos.splice(Number(btn.dataset.rmPhoto), 1);
+            photos.splice(Number(btn.dataset.rm), 1);
             renderSlots();
+          });
+        });
+        g.querySelectorAll('[data-cover]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const i = Number(btn.dataset.cover);
+            if (i > 0) {
+              const moved = photos.splice(i, 1)[0];
+              photos.unshift(moved);
+              renderSlots();
+            }
           });
         });
       };
@@ -2465,18 +2913,28 @@
         const files = Array.from(e.target.files || []).slice(0, 4 - photos.length);
         for (let i = 0; i < files.length; i++) {
           try {
-            const dataUrl = await compressPhoto(files[i]);
+            const dataUrl = await compressImageToLimit(files[i], 720, 0.72, 150 * 1024);
+            const next = photos.concat([dataUrl]);
+            if (!fitPhotosToDocLimit(next)) {
+              showToast('Перевищено ліміт розміру фото на одне бажання');
+              break;
+            }
             photos.push(dataUrl);
-          } catch (err) {}
+          } catch (err) {
+            showToast('Не вдалося обробити фото');
+          }
         }
         renderSlots();
-        showToast('Фото додано');
+        e.target.value = '';
       });
 
       document.getElementById('btnAddUrlPhoto').addEventListener('click', function () {
         const inp = document.getElementById('fPhotoUrl');
         const url = inp.value.trim();
-        if (!url) return;
+        if (!isSafeUrl(url)) {
+          showToast('Вставте коректне посилання https://');
+          return;
+        }
         if (photos.length >= 4) {
           showToast('Максимум 4 фото');
           return;
@@ -2488,272 +2946,197 @@
 
       document.getElementById('wishForm').addEventListener('submit', function (e) {
         e.preventDefault();
+        if (!db) {
+          showToast('Немає з\'єднання з базою даних');
+          return;
+        }
         const title = document.getElementById('fTitle').value.trim();
         if (!title) return;
-        const owner = document.getElementById('fOwner').value;
-        const finalPhotos = photos.length ? photos : [ART.vase1];
+        const priceRaw = document.getElementById('fPrice').value.trim();
+        const price = priceRaw ? Number(priceRaw) : null;
+        const payload = {
+          owner: isEdit ? existing.owner : currentUser,
+          title: title,
+          price: (price !== null && !isNaN(price) && price > 0) ? price : null,
+          currency: document.getElementById('fCurrency').value,
+          link: document.getElementById('fLink').value.trim(),
+          note: document.getElementById('fNote').value.trim(),
+          category: document.getElementById('fCategory').value,
+          priority: document.getElementById('fPriority').value,
+          photos: photos.slice(0, 4),
+          archived: isEdit ? Boolean(existing.archived) : false,
+          archivedAt: isEdit ? (existing.archivedAt || null) : null,
+          fulfilledNote: isEdit ? (existing.fulfilledNote || '') : '',
+          updatedAt: Date.now()
+        };
 
+        const btn = document.getElementById('btnSaveWish');
+        btn.disabled = true;
         if (isEdit) {
-          existing.owner = owner;
-          existing.title = title;
-          existing.price = Number(document.getElementById('fPrice').value) || 0;
-          existing.category = document.getElementById('fCategory').value;
-          existing.priority = document.getElementById('fPriority').value;
-          existing.url = document.getElementById('fUrl').value.trim();
-          existing.note = document.getElementById('fNote').value.trim();
-          existing.photos = finalPhotos;
-          showToast('Збережено');
+          db.collection('wishes').doc(existing.id).set(payload, { merge: true })
+            .then(function () {
+              closeSheet(); haptic('success'); showToast('Збережено');
+            })
+            .catch(function (err) { btn.disabled = false; handleFirestoreError(err); });
         } else {
-          state.wishes.unshift({
-            id: 'w_' + Date.now(),
-            owner: owner,
-            title: title,
-            price: Number(document.getElementById('fPrice').value) || 0,
-            category: document.getElementById('fCategory').value,
-            priority: document.getElementById('fPriority').value,
-            url: document.getElementById('fUrl').value.trim(),
-            note: document.getElementById('fNote').value.trim(),
-            photos: finalPhotos,
-            reservedBy: null,
-            purchasedBy: null,
-            createdAt: Date.now()
-          });
-          state.activeOwner = owner;
-          addNotification(owner === 'ira' ? 'anton' : 'ira', NAMES[owner] + ' отримав(ла) нове бажання у списку: «' + title + '».', false);
-          showToast('Додано');
+          const id = genId('w');
+          payload.id = id;
+          payload.createdAt = Date.now();
+          db.collection('wishes').doc(id).set(payload)
+            .then(function () {
+              const verb = currentUser === 'ira' ? 'додала' : 'додав';
+              createNotification(
+                partnerUser,
+                'new_wish',
+                APP_CONFIG.ownerMeta[currentUser].name + ' ' + verb + ' нове бажання',
+                '«' + title + '»',
+                id
+              );
+              ui.activeOwner = currentUser;
+              try { localStorage.setItem(LAST_OWNER_KEY, currentUser); } catch (ex) {}
+              closeSheet(); haptic('success'); showToast('Додано у список');
+            })
+            .catch(function (err) { btn.disabled = false; handleFirestoreError(err); });
         }
-        haptic('light');
-        saveState();
-        renderAll();
-        closeSheet();
       });
     }
 
     function openAppearanceSheet() {
       const render = function () {
-        const ap = getActiveAp();
+        const p = getMyProfile();
+        const wp = p.wallpaper || { preset: 'clean', customDataUrl: '', blur: 0, dim: 25, glass: true };
         openSheet(
           '<div class="sheet-head">' +
-            '<h3 class="sheet-title">Шпалери ' + GENITIVE[state.viewer] + '</h3>' +
+            '<h3 class="sheet-title">Шпалери ' + APP_CONFIG.ownerMeta[currentUser].genitive + '</h3>' +
             '<button class="circle-btn" id="sheetCloseBtn" aria-label="Закрити">×</button>' +
           '</div>' +
           '<div class="panel-title">Тема</div>' +
           '<div class="segmented" id="apThemeSeg">' +
-            '<button class="seg-btn ' + (ap.theme === 'dark' ? 'is-active' : '') + '" data-t="dark">OLED Black</button>' +
-            '<button class="seg-btn ' + (ap.theme === 'light' ? 'is-active' : '') + '" data-t="light">Pure Light</button>' +
+            '<button class="seg-btn ' + (p.theme !== 'light' ? 'is-active' : '') + '" data-t="dark">OLED Black</button>' +
+            '<button class="seg-btn ' + (p.theme === 'light' ? 'is-active' : '') + '" data-t="light">Pure Light</button>' +
           '</div>' +
           '<div class="panel-title">Акцент</div>' +
           '<div class="accent-grid" id="apAccents">' +
             ACCENTS.map(function (a) {
-              return '<button class="accent-swatch ' + (ap.accent === a.id ? 'is-active' : '') + '" data-a="' + a.id + '" title="' + a.name + '" style="background:' + (ap.theme === 'light' ? a.light : a.dark) + ';"></button>';
+              return '<button class="accent-swatch ' + (p.accent === a.id ? 'is-active' : '') + '" data-a="' + a.id + '" title="' + a.name + '" style="background:' + (p.theme === 'light' ? a.light : a.dark) + ';"></button>';
             }).join('') +
           '</div>' +
           '<div class="panel-title">Вбудовані шпалери</div>' +
           '<div class="wp-grid" id="apWallpapers">' +
             WALLPAPERS.map(function (w) {
-              return '<button class="wp-tile ' + (!ap.customPhoto && ap.wallpaper === w.id ? 'is-active' : '') + '" data-w="' + w.id + '" style="background-image:' + w.css + '; background-color:#1c1c1e;"><span>' + w.name + '</span></button>';
+              return '<button class="wp-tile ' + (!wp.customDataUrl && wp.preset === w.id ? 'is-active' : '') + '" data-w="' + w.id + '" style="background-image:' + w.css + '; background-color:#1c1c1e;"><span>' + w.name + '</span></button>';
             }).join('') +
           '</div>' +
           '<div class="form-row-2" style="margin-bottom:14px;">' +
             '<label class="btn-secondary btn-sm" style="width:100%; cursor:pointer;">Своє фото<input id="apCustomFile" type="file" accept="image/*" style="display:none;" /></label>' +
-            '<button id="apResetWp" class="btn-secondary btn-sm" style="width:100%;">Скинути фон</button>' +
+            '<button id="apResetWp" class="btn-secondary btn-sm" style="width:100%;">Прибрати фото</button>' +
           '</div>' +
           '<div class="slider-row">' +
-            '<div class="slider-meta"><span>Розмиття фону</span><strong id="apBlurVal">' + ap.blur + 'px</strong></div>' +
-            '<input id="apBlurRange" type="range" min="0" max="20" value="' + ap.blur + '" />' +
+            '<div class="slider-meta"><span>Розмиття фону</span><strong id="apBlurVal">' + (wp.blur || 0) + 'px</strong></div>' +
+            '<input id="apBlurRange" type="range" min="0" max="24" value="' + (wp.blur || 0) + '" />' +
           '</div>' +
           '<div class="slider-row">' +
-            '<div class="slider-meta"><span>Затемнення вуалі</span><strong id="apVeilVal">' + ap.veil + '%</strong></div>' +
-            '<input id="apVeilRange" type="range" min="0" max="85" value="' + ap.veil + '" />' +
+            '<div class="slider-meta"><span>Вуаль (затемнення)</span><strong id="apDimVal">' + (wp.dim == null ? 25 : wp.dim) + '%</strong></div>' +
+            '<input id="apDimRange" type="range" min="0" max="80" value="' + (wp.dim == null ? 25 : wp.dim) + '" />' +
           '</div>' +
           '<div class="toggle-row">' +
-            '<div><div style="font-size:14px; font-weight:600;">Матове скло</div><div class="wish-cat">Напівпрозорі картки</div></div>' +
-            '<button id="apGlassToggle" class="switch ' + (ap.glass ? 'is-on' : '') + '" aria-label="Матове скло"></button>' +
+            '<div><div style="font-size:14px; font-weight:600;">Матове скло</div><div class="wish-cat">Напівпрозорі картки поверх фону</div></div>' +
+            '<button id="apGlassToggle" class="switch ' + (wp.glass !== false ? 'is-on' : '') + '" aria-label="Матове скло"></button>' +
           '</div>'
         );
 
         document.getElementById('sheetCloseBtn').addEventListener('click', closeSheet);
         document.querySelectorAll('#apThemeSeg .seg-btn').forEach(function (b) {
           b.addEventListener('click', function () {
-            ap.theme = b.dataset.t;
-            saveState(); applyAppearance(); render();
+            saveMyProfilePatch({ theme: b.dataset.t }); applyAppearance(); render();
           });
         });
         document.querySelectorAll('#apAccents .accent-swatch').forEach(function (b) {
           b.addEventListener('click', function () {
-            ap.accent = b.dataset.a;
-            haptic('light'); saveState(); applyAppearance(); render();
+            haptic('light'); saveMyProfilePatch({ accent: b.dataset.a }); applyAppearance(); render();
           });
         });
         document.querySelectorAll('#apWallpapers .wp-tile').forEach(function (b) {
           b.addEventListener('click', function () {
-            ap.customPhoto = '';
-            ap.wallpaper = b.dataset.w;
-            haptic('light'); saveState(); applyAppearance(); render();
+            haptic('light');
+            saveMyProfilePatch({ wallpaper: Object.assign({}, wp, { preset: b.dataset.w, customDataUrl: '' }) });
+            applyAppearance(); render();
           });
         });
         document.getElementById('apCustomFile').addEventListener('change', async function (e) {
           const f = e.target.files && e.target.files[0];
           if (!f) return;
           try {
-            ap.customPhoto = await compressPhoto(f);
-            saveState(); applyAppearance(); render();
-            showToast('Шпалери оновлено');
-          } catch (err) {}
+            const compressed = await compressImageToLimit(f, 960, 0.72, 220 * 1024);
+            saveMyProfilePatch({ wallpaper: Object.assign({}, wp, { customDataUrl: compressed }) });
+            applyAppearance(); render(); showToast('Шпалери оновлено');
+          } catch (err) {
+            showToast('Не вдалося завантажити фото');
+          }
         });
         document.getElementById('apResetWp').addEventListener('click', function () {
-          ap.customPhoto = '';
-          ap.wallpaper = 'clean';
-          ap.blur = 0;
-          saveState(); applyAppearance(); render();
-          showToast('Фон скинуто');
+          saveMyProfilePatch({ wallpaper: Object.assign({}, wp, { customDataUrl: '', preset: 'clean', blur: 0 }) });
+          applyAppearance(); render(); showToast('Фон очищено');
         });
         document.getElementById('apBlurRange').addEventListener('input', function (e) {
-          ap.blur = Number(e.target.value);
-          document.getElementById('apBlurVal').textContent = ap.blur + 'px';
-          applyAppearance(); saveState();
+          const val = Number(e.target.value);
+          document.getElementById('apBlurVal').textContent = val + 'px';
+          wp.blur = val;
+          saveMyProfilePatch({ wallpaper: wp }); applyAppearance();
         });
-        document.getElementById('apVeilRange').addEventListener('input', function (e) {
-          ap.veil = Number(e.target.value);
-          document.getElementById('apVeilVal').textContent = ap.veil + '%';
-          applyAppearance(); saveState();
+        document.getElementById('apDimRange').addEventListener('input', function (e) {
+          const val = Number(e.target.value);
+          document.getElementById('apDimVal').textContent = val + '%';
+          wp.dim = val;
+          saveMyProfilePatch({ wallpaper: wp }); applyAppearance();
         });
         document.getElementById('apGlassToggle').addEventListener('click', function () {
-          ap.glass = !ap.glass;
-          saveState(); applyAppearance(); render();
+          wp.glass = wp.glass === false;
+          saveMyProfilePatch({ wallpaper: wp }); applyAppearance(); render();
         });
       };
       render();
     }
 
     function openNotificationsSheet() {
-      const list = state.notifications.filter(function (n) { return n.recipient === state.viewer; });
+      const list = data.notifications;
       openSheet(
         '<div class="sheet-head">' +
-          '<h3 class="sheet-title">Сповіщення · ' + NAMES[state.viewer] + '</h3>' +
+          '<h3 class="sheet-title">Сповіщення</h3>' +
           '<div style="display:flex; gap:6px; align-items:center;">' +
-            '<button id="btnMarkAllRead" class="btn-secondary btn-sm" style="height:30px; font-size:11.5px;">Прочитати всі</button>' +
+            (list.length ? '<button id="btnMarkRead" class="btn-secondary btn-sm" style="height:30px; font-size:11.5px;">Прочитати</button>' : '') +
+            (list.length ? '<button id="btnClearNotifs" class="btn-danger btn-sm" style="height:30px; font-size:11.5px;">Очистити</button>' : '') +
             '<button class="circle-btn" id="sheetCloseBtn" aria-label="Закрити">×</button>' +
           '</div>' +
         '</div>' +
         (list.length
           ? list.map(function (n) {
-              return '<div class="notif-card ' + (n.warn ? 'is-warn' : '') + '">' +
-                '<div>' + escapeHtml(n.text) + '</div>' +
-                '<div class="notif-time">' + escapeHtml(n.time) + (n.read ? ' · прочитано' : ' · нове') + '</div>' +
+              const isWarn = n.type === 'deleted_booked' || n.type === 'archived_booked';
+              return '<div class="notif-card ' + (isWarn ? 'is-warn' : '') + '">' +
+                '<div style="font-weight:700; margin-bottom:2px;">' + escapeHtml(n.title || '') + '</div>' +
+                '<div>' + escapeHtml(n.body || '') + '</div>' +
+                '<div class="notif-time">' + formatShortDate(n.createdAt) + (n.read ? ' · прочитано' : ' · нове') + '</div>' +
               '</div>';
             }).join('')
-          : '<div class="empty-state"><h3>Поки тихо</h3><p>Тут з\'являться сповіщення про сюрпризи.</p></div>')
+          : '<div class="empty-state"><h3>Поки тихо</h3><p>Тут з\'являться сповіщення про нові бажання та важливі зміни.</p></div>')
       );
 
       document.getElementById('sheetCloseBtn').addEventListener('click', closeSheet);
-      document.getElementById('btnMarkAllRead').addEventListener('click', function () {
-        list.forEach(function (n) { n.read = true; });
-        saveState();
-        renderHeader();
-        closeSheet();
-        showToast('Усі прочитано');
+      const mr = document.getElementById('btnMarkRead');
+      if (mr) mr.addEventListener('click', function () {
+        if (!db) return;
+        const batch = db.batch();
+        list.filter(function (n) { return !n.read; }).forEach(function (n) {
+          batch.update(db.collection('notifications').doc(n.id), { read: true });
+        });
+        batch.commit().then(function () { showToast('Усі прочитано'); }).catch(handleFirestoreError);
       });
-    }
-
-    /* =====================================================================
-       БІЗНЕС-ЛОГІКА (АНТИСПОЙЛЕР, АРХІВ, ВИДАЛЕННЯ)
-       ===================================================================== */
-    function toggleReserve(id) {
-      const w = state.wishes.find(function (x) { return x.id === id; });
-      if (!w) return;
-      if (w.reservedBy) {
-        w.reservedBy = null;
-        showToast('Бронь знято');
-      } else {
-        w.reservedBy = state.viewer;
-        addNotification(state.viewer, 'Ти таємно забронював(ла) «' + w.title + '» для ' + GENITIVE[w.owner] + '.', false);
-        showToast('Заброньовано (секретно)');
-      }
-      haptic('light');
-      saveState();
-      renderWishes();
-    }
-
-    function toggleBought(id) {
-      const w = state.wishes.find(function (x) { return x.id === id; });
-      if (!w) return;
-      if (w.purchasedBy) {
-        w.purchasedBy = null;
-        showToast('Позначку знято');
-      } else {
-        w.purchasedBy = state.viewer;
-        w.reservedBy = state.viewer;
-        showToast('Позначено як куплено');
-      }
-      haptic('light');
-      saveState();
-      renderWishes();
-    }
-
-    function archiveWish(id) {
-      const idx = state.wishes.findIndex(function (x) { return x.id === id; });
-      if (idx === -1) return;
-      const w = state.wishes[idx];
-      if (w.reservedBy && w.reservedBy !== state.viewer) {
-        addNotification(w.reservedBy, 'Увага: ' + NAMES[state.viewer] + ' переніс(ла) в архів бажання «' + w.title + '», яке ти забронював(ла)!', true);
-      }
-      const months = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
-      const d = new Date();
-      state.wishes.splice(idx, 1);
-      state.archive.unshift(Object.assign({}, w, {
-        archivedDate: d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear()
-      }));
-      saveState();
-      renderWishes();
-      renderArchive();
-      showToast('Перенесено в архів');
-    }
-
-    function deleteWish(id) {
-      const idx = state.wishes.findIndex(function (x) { return x.id === id; });
-      if (idx === -1) return;
-      const w = state.wishes[idx];
-      if (w.reservedBy && w.reservedBy !== state.viewer) {
-        addNotification(w.reservedBy, 'Увага: ' + NAMES[state.viewer] + ' видалив(ла) бажання «' + w.title + '», яке ти забронював(ла)!', true);
-      }
-      state.wishes.splice(idx, 1);
-      saveState();
-      renderWishes();
-      showToast('Видалено');
-    }
-
-    function drawRandomIdea() {
-      const pool = state.wishes.filter(function (w) {
-        return w.owner === ui.ideaTarget && !w.reservedBy && !w.purchasedBy && matchesPrice(w.price, ui.ideaBudget);
-      });
-      const box = document.getElementById('ideaResult');
-      if (!pool.length) {
-        box.innerHTML = '<div class="empty-state"><h3>Немає вільних ідей</h3><p>Спробуйте змінити бюджет або оберіть іншу людину.</p></div>';
-        return;
-      }
-      const picked = pool[Math.floor(Math.random() * pool.length)];
-      const cover = (picked.photos && picked.photos[0]) || ART.vase1;
-      const canReserve = picked.owner !== state.viewer;
-      haptic('light');
-
-      box.innerHTML = '<div class="panel-card idea-pulse">' +
-        '<div style="aspect-ratio:16/10; border-radius:14px; overflow:hidden; margin-bottom:12px;">' +
-          '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(picked.title) + '" style="width:100%; height:100%; object-fit:cover;" />' +
-        '</div>' +
-        '<h3 style="font-size:18px; font-weight:700; margin-bottom:4px;">' + escapeHtml(picked.title) + '</h3>' +
-        '<div class="wish-cat" style="margin-bottom:12px;">' + escapeHtml(formatPrice(picked.price)) + ' · ' + escapeHtml(picked.category) + '</div>' +
-        '<div class="actions-stack">' +
-          '<button class="btn-primary" id="ideaOpenBtn">Відкрити картку</button>' +
-          (canReserve ? '<button class="btn-success" id="ideaReserveBtn">Забронювати сюрприз</button>' : '') +
-        '</div>' +
-      '</div>';
-
-      document.getElementById('ideaOpenBtn').addEventListener('click', function () { openWishDetail(picked.id); });
-      const ir = document.getElementById('ideaReserveBtn');
-      if (ir) ir.addEventListener('click', function () {
-        toggleReserve(picked.id);
-        box.innerHTML = '<div class="note-box success" style="text-align:center;">Заброньовано (секретно)! Видно лише ' + DATIVE[state.viewer] + '.</div>';
+      const cl = document.getElementById('btnClearNotifs');
+      if (cl) cl.addEventListener('click', function () {
+        if (!db) return;
+        const batch = db.batch();
+        list.forEach(function (n) { batch.delete(db.collection('notifications').doc(n.id)); });
+        batch.commit().then(function () { closeSheet(); showToast('Очищено'); }).catch(handleFirestoreError);
       });
     }
 
@@ -2761,145 +3144,150 @@
       openSheet(
         '<div class="sheet-head"><h3 class="sheet-title">Нова важлива дата</h3><button class="circle-btn" id="sheetCloseBtn">×</button></div>' +
         '<form id="dateForm">' +
-          '<div class="form-field"><label class="form-label">Назва</label><input id="dfTitle" class="form-input" required placeholder="Наприклад: Річниця" /></div>' +
-          '<div class="form-row-2">' +
-            '<div class="form-field"><label class="form-label">День</label><input id="dfDay" class="form-input" type="number" min="1" max="31" required placeholder="14" /></div>' +
-            '<div class="form-field"><label class="form-label">Місяць</label><input id="dfMonth" class="form-input" type="number" min="1" max="12" required placeholder="2" /></div>' +
+          '<div class="form-field"><label class="form-label">Назва *</label><input id="dfTitle" class="form-input" required placeholder="Наприклад: День народження" /></div>' +
+          '<div class="form-field"><label class="form-label">Дата *</label><input id="dfDate" class="form-input" type="date" required /></div>' +
+          '<div class="toggle-row" style="padding:4px 0 14px;">' +
+            '<div><div style="font-size:14px; font-weight:600;">Повторювати щороку</div></div>' +
+            '<button type="button" id="dfRecurring" class="switch is-on"></button>' +
           '</div>' +
           '<button type="submit" class="btn-primary">Зберегти дату</button>' +
         '</form>'
       );
+      let recurring = true;
       document.getElementById('sheetCloseBtn').addEventListener('click', closeSheet);
+      document.getElementById('dfRecurring').addEventListener('click', function (e) {
+        recurring = !recurring;
+        e.currentTarget.classList.toggle('is-on', recurring);
+      });
       document.getElementById('dateForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        state.dates.push({
-          id: 'd_' + Date.now(),
+        if (!db) return;
+        const id = genId('d');
+        db.collection('dates').doc(id).set({
+          id: id,
           title: document.getElementById('dfTitle').value.trim(),
-          day: Number(document.getElementById('dfDay').value),
-          month: Number(document.getElementById('dfMonth').value)
-        });
-        saveState();
-        renderProfile();
-        closeSheet();
-        showToast('Дату додано');
+          date: document.getElementById('dfDate').value,
+          recurring: recurring,
+          createdBy: currentUser,
+          createdAt: Date.now()
+        }).then(function () { closeSheet(); haptic('success'); showToast('Дату додано'); })
+          .catch(handleFirestoreError);
       });
     }
 
-    function openShareCodeSheet(mode) {
-      if (mode === 'copy') {
-        const code = JSON.stringify(state);
-        openSheet(
-          '<div class="sheet-head"><h3 class="sheet-title">Код перенесення</h3><button class="circle-btn" id="sheetCloseBtn">×</button></div>' +
-          '<textarea id="shareCodeBox" class="form-textarea" readonly style="min-height:140px; font-size:12px;">' + escapeHtml(code) + '</textarea>' +
-          '<button id="btnDoCopy" class="btn-primary" style="margin-top:10px;">Скопіювати</button>'
-        );
-        document.getElementById('sheetCloseBtn').addEventListener('click', closeSheet);
-        document.getElementById('btnDoCopy').addEventListener('click', function () {
-          const box = document.getElementById('shareCodeBox');
-          box.select();
-          try {
-            document.execCommand('copy');
-            showToast('Скопійовано');
-          } catch (e) {
-            showToast('Виділіть та скопіюйте текст');
-          }
-        });
-      } else {
-        openSheet(
-          '<div class="sheet-head"><h3 class="sheet-title">Вставити код</h3><button class="circle-btn" id="sheetCloseBtn">×</button></div>' +
-          '<textarea id="pasteCodeBox" class="form-textarea" placeholder="Вставте JSON-код тут..." style="min-height:140px; font-size:12px;"></textarea>' +
-          '<button id="btnDoImport" class="btn-primary" style="margin-top:10px;">Імпортувати</button>'
-        );
-        document.getElementById('sheetCloseBtn').addEventListener('click', closeSheet);
-        document.getElementById('btnDoImport').addEventListener('click', function () {
-          try {
-            const parsed = JSON.parse(document.getElementById('pasteCodeBox').value);
-            state = Object.assign(createDefaultState(), parsed);
-            saveState();
-            renderAll();
-            closeSheet();
-            showToast('Дані відновлено');
-          } catch (err) {
-            showToast('Невірний формат коду');
-          }
-        });
+    function toggleBooking(wishId) {
+      const w = data.wishes.find(function (x) { return x.id === wishId; });
+      if (!w || w.owner === currentUser || !db) return Promise.resolve();
+      const existing = data.bookings[wishId];
+      if (existing) {
+        return db.collection('bookings').doc(wishId).delete()
+          .then(function () { haptic('light'); showToast('Бронь знято'); })
+          .catch(handleFirestoreError);
+      }
+      return db.collection('bookings').doc(wishId).set({
+        wishId: wishId,
+        owner: w.owner,
+        bookedBy: currentUser,
+        bookedAt: Date.now(),
+        comment: ''
+      }).then(function () { haptic('success'); showToast('Заброньовано (секретно)'); })
+        .catch(handleFirestoreError);
+    }
+
+    function drawIdea() {
+      const pool = data.wishes.filter(function (w) {
+        if (w.owner !== partnerUser || w.archived) return false;
+        if (ui.ideaCategory !== 'Усі' && w.category !== ui.ideaCategory) return false;
+        if (ui.ideaOnlyFree && data.bookings[w.id]) return false;
+        if (ui.ideaBudget !== 'all' && toUAH(w.price, w.currency) > Number(ui.ideaBudget)) return false;
+        return true;
+      });
+      const box = document.getElementById('ideaResult');
+      if (!pool.length) {
+        box.innerHTML = '<div class="empty-state"><h3>Немає підходящих ідей</h3><p>Спробуйте збільшити бюджет або змінити категорію.</p></div>';
+        return;
+      }
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const photos = Array.isArray(picked.photos) ? picked.photos.filter(Boolean) : [];
+      const booked = Boolean(data.bookings[picked.id]);
+      haptic('success');
+
+      box.innerHTML = '<div class="panel-card idea-reveal">' +
+        (photos.length ? '<div style="aspect-ratio:16/10; border-radius:14px; overflow:hidden; margin-bottom:12px;"><img src="' + escapeHtml(photos[0]) + '" alt="" style="width:100%; height:100%; object-fit:cover;" /></div>' : '') +
+        '<h3 style="font-size:18px; font-weight:700; margin-bottom:4px;">' + escapeHtml(picked.title) + '</h3>' +
+        '<div class="wish-cat" style="margin-bottom:12px;">' + escapeHtml(formatMoney(picked.price, picked.currency)) + ' · ' + escapeHtml(picked.category || 'Інше') + '</div>' +
+        '<div class="actions-stack">' +
+          '<button id="ideaOpenBtn" class="btn-secondary">Відкрити картку</button>' +
+          '<button id="ideaBookBtn" class="' + (booked ? 'btn-secondary' : 'btn-success') + '">' + (booked ? 'Зняти бронь' : 'Забронювати') + '</button>' +
+          '<button id="ideaAgainBtn" class="btn-primary">Ще ідея</button>' +
+        '</div>' +
+      '</div>';
+
+      document.getElementById('ideaOpenBtn').addEventListener('click', function () { openWishDetail(picked.id); });
+      document.getElementById('ideaBookBtn').addEventListener('click', function () {
+        toggleBooking(picked.id).then(function () { drawIdea(); });
+      });
+      document.getElementById('ideaAgainBtn').addEventListener('click', drawIdea);
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        exportedBy: currentUser,
+        wishes: data.wishes,
+        myBookings: data.bookings,
+        dates: data.dates,
+        profiles: data.profiles
+      };
+      try {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'nash-wishlist-' + currentUser + '.json';
+        a.click();
+        showToast('Резервну копію збережено');
+      } catch (e) {
+        showToast('Не вдалося експортувати файл');
       }
     }
 
     /* =====================================================================
-       ІНІЦІАЛІЗАЦІЯ ТА ПРИВ'ЯЗКА ПОДІЙ
+       ПОДІЇ
        ===================================================================== */
-    function checkAccess() {
-      const denied = document.getElementById('accessDenied');
-      const shell = document.getElementById('appShell');
-      if (APP_CONFIG.demoMode === true) {
-        denied.classList.add('hidden');
-        denied.style.display = 'none';
-        shell.classList.remove('hidden');
-        return true;
-      }
-      const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
-      const uid = tgUser ? Number(tgUser.id) : null;
-      if (!uid || !APP_CONFIG.allowedTelegramIds.includes(uid)) {
-        shell.classList.add('hidden');
-        denied.classList.remove('hidden');
-        denied.classList.add('is-open');
-        denied.style.display = 'flex';
-        return false;
-      }
-      if (APP_CONFIG.ownerMap[uid]) {
-        state.viewer = APP_CONFIG.ownerMap[uid];
-      }
-      return true;
-    }
-
     function bindEvents() {
+      document.getElementById('syncPill').addEventListener('click', function () {
+        if (syncErrorMessage) showToast(syncErrorMessage);
+        else showToast('Синхронізація в реальному часі активна');
+      });
+
       document.getElementById('btnThemeToggle').addEventListener('click', function () {
-        const ap = getActiveAp();
-        ap.theme = ap.theme === 'dark' ? 'light' : 'dark';
+        const p = getMyProfile();
+        const next = p.theme === 'light' ? 'dark' : 'light';
         haptic('light');
-        saveState();
+        saveMyProfilePatch({ theme: next });
         applyAppearance();
-        showToast(ap.theme === 'dark' ? 'OLED Black' : 'Pure Light');
+        showToast(next === 'dark' ? 'OLED Black' : 'Pure Light');
       });
 
       document.getElementById('btnAppearance').addEventListener('click', openAppearanceSheet);
+      document.getElementById('btnProfileAppearance').addEventListener('click', openAppearanceSheet);
       document.getElementById('btnNotifications').addEventListener('click', openNotificationsSheet);
 
-      document.getElementById('btnViewerSwitch').addEventListener('click', function () {
-        if (!APP_CONFIG.demoMode) return;
-        state.viewer = state.viewer === 'anton' ? 'ira' : 'anton';
-        state.activeOwner = getPartner();
-        haptic('light');
-        saveState();
-        renderAll();
-        showToast('Перегляд: ' + NAMES[state.viewer]);
-      });
-
       document.getElementById('ownerTabs').addEventListener('click', function (e) {
-        const btn = e.target.closest('.seg-btn');
-        if (!btn) return;
-        state.activeOwner = btn.dataset.owner;
+        const b = e.target.closest('.seg-btn');
+        if (!b) return;
+        ui.activeOwner = b.dataset.owner;
+        try { localStorage.setItem(LAST_OWNER_KEY, ui.activeOwner); } catch (ex) {}
         haptic('light');
-        saveState();
         renderWishes();
       });
 
       document.getElementById('categoryChips').addEventListener('click', function (e) {
-        const btn = e.target.closest('.chip-btn');
-        if (!btn) return;
-        ui.category = btn.dataset.cat;
+        const b = e.target.closest('.chip-btn');
+        if (!b) return;
+        ui.category = b.dataset.cat;
         haptic('light');
-        renderChips();
-        renderWishes();
-      });
-
-      document.getElementById('viewSwitcher').addEventListener('click', function (e) {
-        const btn = e.target.closest('.view-pill-btn');
-        if (!btn) return;
-        state.viewMode = btn.dataset.view;
-        haptic('light');
-        saveState();
+        renderCategoryChips();
         renderWishes();
       });
 
@@ -2907,54 +3295,66 @@
         ui.search = e.target.value;
         renderWishes();
       });
-      document.getElementById('priceFilter').addEventListener('change', function (e) {
-        ui.priceRange = e.target.value;
+
+      document.getElementById('priorityFilter').addEventListener('change', function (e) {
+        ui.priority = e.target.value;
         renderWishes();
       });
+
       document.getElementById('sortSelect').addEventListener('change', function (e) {
         ui.sort = e.target.value;
         renderWishes();
       });
 
+      document.getElementById('btnOnlyBooked').addEventListener('click', function () {
+        ui.onlyBooked = !ui.onlyBooked;
+        haptic('light');
+        renderWishes();
+      });
+
+      document.getElementById('viewSwitcher').addEventListener('click', function (e) {
+        const b = e.target.closest('.view-pill-btn');
+        if (!b) return;
+        haptic('light');
+        saveMyProfilePatch({ viewMode: b.dataset.view });
+        renderWishes();
+      });
+
       document.getElementById('wishContainer').addEventListener('click', function (e) {
-        const prevCar = e.target.closest('[data-car-prev]');
-        if (prevCar) {
+        const prev = e.target.closest('[data-car-prev]');
+        if (prev) {
           e.stopPropagation();
-          const id = prevCar.dataset.carPrev;
-          const w = state.wishes.find(function (x) { return x.id === id; });
+          const w = data.wishes.find(function (x) { return x.id === prev.dataset.carPrev; });
           if (w && w.photos && w.photos.length) {
-            ui.cardSlides[id] = ((ui.cardSlides[id] || 0) - 1 + w.photos.length) % w.photos.length;
+            ui.cardSlides[w.id] = ((ui.cardSlides[w.id] || 0) - 1 + w.photos.length) % w.photos.length;
             renderWishes();
           }
           return;
         }
-        const nextCar = e.target.closest('[data-car-next]');
-        if (nextCar) {
+        const next = e.target.closest('[data-car-next]');
+        if (next) {
           e.stopPropagation();
-          const id = nextCar.dataset.carNext;
-          const w = state.wishes.find(function (x) { return x.id === id; });
+          const w = data.wishes.find(function (x) { return x.id === next.dataset.carNext; });
           if (w && w.photos && w.photos.length) {
-            ui.cardSlides[id] = ((ui.cardSlides[id] || 0) + 1) % w.photos.length;
+            ui.cardSlides[w.id] = ((ui.cardSlides[w.id] || 0) + 1) % w.photos.length;
             renderWishes();
           }
           return;
         }
-        const resBtn = e.target.closest('[data-toggle-reserve]');
-        if (resBtn) {
+        const linkBtn = e.target.closest('[data-open-link]');
+        if (linkBtn) {
           e.stopPropagation();
-          toggleReserve(resBtn.dataset.toggleReserve);
+          openExternalLink(linkBtn.dataset.openLink);
           return;
         }
-        const buyBtn = e.target.closest('[data-toggle-buy]');
-        if (buyBtn) {
+        const bookBtn = e.target.closest('[data-toggle-book]');
+        if (bookBtn) {
           e.stopPropagation();
-          toggleBought(buyBtn.dataset.toggleBuy);
+          toggleBooking(bookBtn.dataset.toggleBook);
           return;
         }
-        const openCard = e.target.closest('[data-open-id]');
-        if (openCard) {
-          openWishDetail(openCard.dataset.openId);
-        }
+        const card = e.target.closest('[data-open-id]');
+        if (card) openWishDetail(card.dataset.openId);
       });
 
       /* Нижня навігація */
@@ -2962,8 +3362,8 @@
         btn.addEventListener('click', function () {
           ui.tab = btn.dataset.tab;
           haptic('light');
-          document.querySelectorAll('.tab-section').forEach(function (sec) {
-            sec.classList.toggle('is-active', sec.id === 'tab-' + ui.tab);
+          document.querySelectorAll('.tab-section').forEach(function (s) {
+            s.classList.toggle('is-active', s.id === 'tab-' + ui.tab);
           });
           document.querySelectorAll('.bottom-nav .nav-btn').forEach(function (b) {
             b.classList.toggle('is-active', b === btn);
@@ -2973,119 +3373,86 @@
 
       document.getElementById('btnAddWish').addEventListener('click', function () { openWishForm(null); });
 
-      /* Вкладка «Ідея» */
-      document.getElementById('ideaTargetSeg').addEventListener('click', function (e) {
-        const b = e.target.closest('.seg-btn');
-        if (!b) return;
-        ui.ideaTarget = b.dataset.target;
-        renderIdeaTab();
-      });
-      document.getElementById('ideaBudgetBtns').addEventListener('click', function (e) {
-        const b = e.target.closest('button[data-budget]');
+      /* Ідея */
+      document.getElementById('ideaBudgetChips').addEventListener('click', function (e) {
+        const b = e.target.closest('.chip-btn');
         if (!b) return;
         ui.ideaBudget = b.dataset.budget;
         renderIdeaTab();
       });
-      document.getElementById('btnDrawIdea').addEventListener('click', drawRandomIdea);
+      document.getElementById('ideaCategory').addEventListener('change', function (e) {
+        ui.ideaCategory = e.target.value;
+      });
+      document.getElementById('ideaOnlyFree').addEventListener('click', function () {
+        ui.ideaOnlyFree = !ui.ideaOnlyFree;
+        renderIdeaTab();
+      });
+      document.getElementById('btnDrawIdea').addEventListener('click', drawIdea);
 
-      /* Вкладка «Архів» */
-      document.getElementById('archiveFilterSeg').addEventListener('click', function (e) {
+      /* Архів */
+      document.getElementById('archiveTabs').addEventListener('click', function (e) {
         const b = e.target.closest('.seg-btn');
         if (!b) return;
-        ui.archiveFilter = b.dataset.filter;
+        ui.archiveOwner = b.dataset.owner;
         renderArchive();
       });
       document.getElementById('archiveContainer').addEventListener('click', function (e) {
         const res = e.target.closest('[data-restore]');
-        if (res) {
-          const idx = state.archive.findIndex(function (x) { return x.id === res.dataset.restore; });
-          if (idx !== -1) {
-            const item = state.archive.splice(idx, 1)[0];
-            delete item.archivedDate;
-            item.reservedBy = null;
-            item.purchasedBy = null;
-            state.wishes.unshift(item);
-            saveState(); renderArchive(); renderWishes();
-            showToast('Повернуто у список');
-          }
+        if (res && db) {
+          db.collection('wishes').doc(res.dataset.restore).set({
+            archived: false, archivedAt: null, fulfilledNote: '', updatedAt: Date.now()
+          }, { merge: true }).then(function () { showToast('Повернуто в список'); }).catch(handleFirestoreError);
           return;
         }
-        const del = e.target.closest('[data-del-arch]');
-        if (del) {
-          state.archive = state.archive.filter(function (x) { return x.id !== del.dataset.delArch; });
-          saveState(); renderArchive();
-          showToast('Видалено назавжди');
+        const del = e.target.closest('[data-delete-wish]');
+        if (del && db) {
+          showConfirm('Видалити назавжди?', 'Цю дію не можна скасувати.', 'Видалити', true)
+            .then(function (ok) {
+              if (!ok) return;
+              db.collection('wishes').doc(del.dataset.deleteWish).delete()
+                .then(function () { showToast('Видалено'); }).catch(handleFirestoreError);
+            });
         }
       });
 
       /* Профіль */
-      document.getElementById('tab-profile').addEventListener('change', function (e) {
-        const inp = e.target.closest('.size-input');
-        if (!inp) return;
-        const p = inp.dataset.sizePerson;
-        const k = inp.dataset.sizeKey;
-        if (p && k && state.sizes[p]) {
-          state.sizes[p][k] = inp.value;
-          saveState();
-          showToast('Збережено');
-        }
+      document.getElementById('sizeTabs').addEventListener('click', function (e) {
+        const b = e.target.closest('.seg-btn');
+        if (!b) return;
+        ui.sizeSide = b.dataset.side;
+        renderProfile();
       });
+      document.getElementById('sizesContainer').addEventListener('change', function (e) {
+        const inp = e.target.closest('.size-input');
+        if (!inp || ui.sizeSide !== 'self') return;
+        const p = getMyProfile();
+        p.sizes = Object.assign({}, p.sizes || {});
+        p.sizes[inp.dataset.sizeKey] = inp.value.trim();
+        saveMyProfilePatch({ sizes: p.sizes });
+        showToast('Розміри збережено');
+      });
+
       document.getElementById('btnAddDate').addEventListener('click', openAddDateSheet);
       document.getElementById('datesContainer').addEventListener('click', function (e) {
         const del = e.target.closest('[data-del-date]');
-        if (!del) return;
-        state.dates = state.dates.filter(function (d) { return d.id !== del.dataset.delDate; });
-        saveState();
-        renderProfile();
-        showToast('Дату видалено');
+        if (!del || !db) return;
+        showConfirm('Видалити дату?', 'Запис буде видалено для обох.', 'Видалити', true)
+          .then(function (ok) {
+            if (!ok) return;
+            db.collection('dates').doc(del.dataset.delDate).delete()
+              .then(function () { showToast('Дату видалено'); }).catch(handleFirestoreError);
+          });
       });
 
-      document.getElementById('btnExportJson').addEventListener('click', function () {
-        try {
-          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = 'nash-wishlist.json';
-          a.click();
-          showToast('Експортовано JSON');
-        } catch (err) {
-          showToast('Не вдалося експортувати');
-        }
-      });
+      document.getElementById('btnExportJson').addEventListener('click', exportBackupJson);
 
-      document.getElementById('importJsonInput').addEventListener('change', function (e) {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = function () {
-          try {
-            const parsed = JSON.parse(reader.result);
-            state = Object.assign(createDefaultState(), parsed);
-            saveState();
-            renderAll();
-            showToast('Імпортовано успішно');
-          } catch (err) {
-            showToast('Помилка читання JSON');
-          }
-        };
-        reader.readAsText(f);
-      });
-
-      document.getElementById('btnCopyShare').addEventListener('click', function () { openShareCodeSheet('copy'); });
-      document.getElementById('btnPasteShare').addEventListener('click', function () { openShareCodeSheet('paste'); });
-      document.getElementById('btnResetDemo').addEventListener('click', function () {
-        state = createDefaultState();
-        saveState();
-        renderAll();
-        showToast('Демо-дані відновлено');
-      });
-
-      /* Закриття шторок і Lightbox */
+      /* Шторка та Lightbox */
       document.getElementById('sheetOverlay').addEventListener('click', function (e) {
         if (e.target.id === 'sheetOverlay') closeSheet();
       });
       document.getElementById('lbClose').addEventListener('click', function () {
-        document.getElementById('lightboxOverlay').classList.remove('is-open');
+        const ov = document.getElementById('lightboxOverlay');
+        ov.classList.add('hidden'); ov.style.display = 'none';
       });
       document.getElementById('lbPrev').addEventListener('click', function () {
         ui.lbIndex = (ui.lbIndex - 1 + ui.lbPhotos.length) % ui.lbPhotos.length;
@@ -3096,25 +3463,63 @@
         updateLightbox();
       });
       document.getElementById('lightboxOverlay').addEventListener('click', function (e) {
-        if (e.target.id === 'lightboxOverlay') e.target.classList.remove('is-open');
+        if (e.target.id === 'lightboxOverlay') {
+          e.target.classList.add('hidden'); e.target.style.display = 'none';
+        }
       });
     }
 
+    /* =====================================================================
+       СТАРТ ТА ПЕРЕВІРКА ДОСТУПУ
+       ===================================================================== */
     function init() {
       try {
         if (tg) {
-          if (tg.ready) tg.ready();
-          if (tg.expand) tg.expand();
+          if (typeof tg.ready === 'function') tg.ready();
+          if (typeof tg.expand === 'function') tg.expand();
         }
       } catch (e) {}
 
+      let rawId = null;
       try {
-        if (!checkAccess()) return;
-        bindEvents();
-        renderAll();
-      } catch (err) {
-        showErrorBanner('Помилка запуску: ' + (err && err.message ? err.message : err));
+        rawId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+      } catch (e) {}
+      const userId = rawId !== null && rawId !== undefined ? Number(rawId) : null;
+
+      const deniedEl = document.getElementById('access-denied');
+      const appEl = document.getElementById('app');
+
+      if (!userId || !APP_CONFIG.allowedTelegramIds.includes(userId)) {
+        appEl.classList.add('hidden');
+        appEl.style.display = 'none';
+        deniedEl.classList.remove('hidden');
+        deniedEl.style.display = 'flex';
+        if (userId) {
+          const idPill = document.getElementById('denied-user-id');
+          idPill.textContent = 'Ваш ID: ' + userId;
+          idPill.classList.remove('hidden');
+          idPill.style.display = 'inline-block';
+        }
+        return;
       }
+
+      currentUser = APP_CONFIG.ownerMap[userId];
+      partnerUser = currentUser === 'anton' ? 'ira' : 'anton';
+
+      let lastOwner = '';
+      try { lastOwner = localStorage.getItem(LAST_OWNER_KEY) || ''; } catch (e) {}
+      ui.activeOwner = (lastOwner === 'anton' || lastOwner === 'ira') ? lastOwner : partnerUser;
+      ui.archiveOwner = currentUser;
+
+      loadCache();
+      appEl.classList.remove('hidden');
+      appEl.style.display = 'flex';
+      deniedEl.classList.add('hidden');
+      deniedEl.style.display = 'none';
+
+      bindEvents();
+      renderAll();
+      initFirebase();
     }
 
     if (document.readyState === 'loading') {
