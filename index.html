@@ -947,26 +947,60 @@
       gap: 6px;
     }
 
-    /* Sizes grid */
+    /* Sizes single-column list */
     .sizes-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 9px;
-    }
-    .size-box {
+      display: flex;
+      flex-direction: column;
       background: var(--bg-input);
       border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 9px 11px;
+      border-radius: 15px;
+      overflow: hidden;
     }
-    .size-box.full { grid-column: 1 / -1; }
+    .size-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+    }
+    .size-box + .size-box {
+      border-top: 1px solid var(--border);
+    }
+    .size-box.full { width: 100%; }
     .size-box.lingerie {
-      background: linear-gradient(135deg, rgba(244,114,182,0.12), var(--bg-input));
-      border-color: rgba(244,114,182,0.32);
+      background: transparent;
     }
-    .size-lbl { font-size: 10.5px; font-weight: 700; color: var(--text-3); margin-bottom: 4px; display: block; }
-    .size-val { font-size: 14px; font-weight: 700; color: var(--text); word-break: break-word; }
-    .size-val.empty { color: var(--text-3); font-weight: 500; font-style: italic; }
+    .size-lbl {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--text-2);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .size-val {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text);
+      text-align: right;
+      max-width: 48%;
+      word-break: break-word;
+      flex-shrink: 0;
+    }
+    .size-val.empty {
+      color: var(--text-3);
+      font-size: 13px;
+      font-weight: 500;
+      font-style: normal;
+    }
 
     /* Swatches */
     .swatch-row { display: flex; gap: 9px; flex-wrap: wrap; }
@@ -1519,8 +1553,8 @@
         <div id="sizesContent"></div>
       </div>
 
-      <!-- Appearance & Push settings -->
-      <div class="section-card">
+      <!-- Appearance & Push settings (hidden visually; push logic & hooks stay active) -->
+      <div class="section-card" id="appearanceSettingsCard" style="display:none;" aria-hidden="true">
         <div class="section-head">
           <h3>⚙️ Оформлення та сповіщення</h3>
         </div>
@@ -1698,51 +1732,33 @@
         <button class="icon-btn" data-close="modalSizes">✕</button>
       </div>
       <div class="sheet-body">
-        <div class="field-row">
-          <div class="field">
-            <label class="field-label">Одяг</label>
-            <input class="input" id="sClothes" placeholder="S / M / 46">
-          </div>
-          <div class="field">
-            <label class="field-label">Взуття</label>
-            <input class="input" id="sShoes" placeholder="38 / 42">
-          </div>
+        <div class="field">
+          <label class="field-label" for="sClothes">👕 Одяг</label>
+          <input class="input" id="sClothes" placeholder="S / M / 46">
         </div>
-
-        <div class="field-row" id="sLingerieRow">
+        <div class="field">
+          <label class="field-label" for="sShoes">👟 Взуття</label>
+          <input class="input" id="sShoes" placeholder="38 / 42">
+        </div>
+        <div class="field">
+          <label class="field-label" for="sWrist">⌚ Розмір зап'ястя</label>
+          <input class="input" id="sWrist" placeholder="17 см">
+        </div>
+        <div id="sLingerieRow" style="display:none;">
           <div class="field">
-            <label class="field-label">🎀 Розмір білизни (верх / бюст)</label>
+            <label class="field-label" for="sLingerieTop">🎀 Білизна (верх / бюст)</label>
             <input class="input" id="sLingerieTop" placeholder="Наприклад: 75B">
           </div>
           <div class="field">
-            <label class="field-label">🎀 Розмір білизни (низ)</label>
+            <label class="field-label" for="sLingerieBottom">🎀 Білизна (низ)</label>
             <input class="input" id="sLingerieBottom" placeholder="Наприклад: S / M">
           </div>
         </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label class="field-label">Каблучка</label>
-            <input class="input" id="sRing" placeholder="16.5">
-          </div>
-          <div class="field">
-            <label class="field-label">Зап'ястя / годинник</label>
-            <input class="input" id="sWrist" placeholder="17 см">
-          </div>
-        </div>
         <div class="field">
-          <label class="field-label">Зріст</label>
-          <input class="input" id="sHeight" placeholder="168 см">
+          <label class="field-label" for="sRing">💍 Каблучка</label>
+          <input class="input" id="sRing" placeholder="16.5">
         </div>
-        <div class="field">
-          <label class="field-label">Улюблені кольори / бренди / смаки</label>
-          <textarea class="textarea" id="sLikes" placeholder="Яскраво-рожевий, лаванда, срібло, затишні свічки..."></textarea>
-        </div>
-        <div class="field">
-          <label class="field-label">Що краще НЕ дарувати</label>
-          <textarea class="textarea" id="sDislikes" placeholder="Те, що вже є або не подобається..."></textarea>
-        </div>
-        <button type="button" class="btn btn-primary btn-full" id="btnSaveSizes">Зберегти підказки</button>
+        <button type="button" class="btn btn-primary btn-full" id="btnSaveSizes">Зберегти розміри</button>
       </div>
     </div>
   </div>
@@ -2917,20 +2933,16 @@
           <div class="size-val ${val ? "" : "empty"}">${val ? esc(val) : "Не вказано"}</div>
         </div>`;
 
-      const hasLingerie = isIra || prof.lingerieTop || prof.lingerieBottom;
       document.getElementById("sizesContent").innerHTML = `
         <div class="sizes-grid">
-          ${hasLingerie ? `
-            ${cell("🎀 Білизна (верх / бюст)", prof.lingerieTop, "lingerie")}
-            ${cell("🎀 Білизна (низ / трусики)", prof.lingerieBottom, "lingerie")}
-          ` : ""}
           ${cell("👕 Одяг", prof.clothes)}
           ${cell("👟 Взуття", prof.shoes)}
+          ${cell("⌚ Розмір зап'ястя", prof.wrist)}
+          ${isIra ? `
+            ${cell("🎀 Білизна (верх)", prof.lingerieTop)}
+            ${cell("🎀 Білизна (низ)", prof.lingerieBottom)}
+          ` : ""}
           ${cell("💍 Каблучка", prof.ring)}
-          ${cell("⌚ Зап'ястя / годинник", prof.wrist)}
-          ${cell("📐 Зріст", prof.height, "full")}
-          ${cell("✨ Улюблені кольори, бренди, смаки", prof.likes, "full")}
-          ${cell("🚫 Що краще НЕ дарувати", prof.dislikes, "full")}
         </div>`;
     }
 
@@ -3395,16 +3407,13 @@
       const prof = state.profiles[ME.key] || state.profiles[String(ME.id)] || {};
       document.getElementById("sClothes").value = prof.clothes || "";
       document.getElementById("sShoes").value = prof.shoes || "";
+      document.getElementById("sWrist").value = prof.wrist || "";
       document.getElementById("sLingerieTop").value = prof.lingerieTop || "";
       document.getElementById("sLingerieBottom").value = prof.lingerieBottom || "";
       document.getElementById("sRing").value = prof.ring || "";
-      document.getElementById("sWrist").value = prof.wrist || "";
-      document.getElementById("sHeight").value = prof.height || "";
-      document.getElementById("sLikes").value = prof.likes || "";
-      document.getElementById("sDislikes").value = prof.dislikes || "";
 
-      // Show lingerie fields clearly for Iryna (or if user wants to edit them)
-      document.getElementById("sLingerieRow").style.display = ME.key === "ira" ? "grid" : "none";
+      // Lingerie fields only for Iryna
+      document.getElementById("sLingerieRow").style.display = ME.key === "ira" ? "block" : "none";
       document.getElementById("sizesModalTitle").textContent = `Мої розміри (${ME.name})`;
       openModal("modalSizes");
     }
@@ -3726,15 +3735,14 @@
       const payload = {
         clothes: document.getElementById("sClothes").value.trim(),
         shoes: document.getElementById("sShoes").value.trim(),
-        lingerieTop: document.getElementById("sLingerieTop").value.trim(),
-        lingerieBottom: document.getElementById("sLingerieBottom").value.trim(),
-        ring: document.getElementById("sRing").value.trim(),
         wrist: document.getElementById("sWrist").value.trim(),
-        height: document.getElementById("sHeight").value.trim(),
-        likes: document.getElementById("sLikes").value.trim(),
-        dislikes: document.getElementById("sDislikes").value.trim(),
+        ring: document.getElementById("sRing").value.trim(),
         updatedAt: Date.now()
       };
+      if (ME.key === "ira") {
+        payload.lingerieTop = document.getElementById("sLingerieTop").value.trim();
+        payload.lingerieBottom = document.getElementById("sLingerieBottom").value.trim();
+      }
       try {
         await setDoc(doc(db, "profiles", ME.key), payload, { merge: true });
         haptic("success");
